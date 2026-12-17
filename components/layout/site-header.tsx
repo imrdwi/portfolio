@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Mail, Menu, X } from "lucide-react";
 import * as React from "react";
 import { profile } from "@/data/profile";
-import { CopyEmailButton } from "@/components/shared/copy-email-button";
 import { RkMonogram } from "./rk-monogram";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -57,7 +56,8 @@ export function SiteHeader() {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className="block border-l border-border px-4 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-signal"
+                    // The current page is underlined as well as teal: color alone fails WCAG 1.4.1.
+                    className="flex h-11 items-center px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-signal aria-[current=page]:text-signal aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
                   >
                     {item.name}
                   </Link>
@@ -65,10 +65,19 @@ export function SiteHeader() {
               );
             })}
           </ul>
-          <CopyEmailButton className="hidden h-9 items-center border border-border px-3 text-sm font-semibold text-foreground transition-colors hover:border-signal hover:text-signal md:inline-flex">
+          {/* Below 768px the address doesn't fit, so a short Email link keeps contact on the first screen. */}
+          <a
+            href={`mailto:${profile.email}`}
+            className="inline-flex h-11 items-center border border-border-strong px-3 text-sm font-semibold text-foreground transition-colors hover:border-signal hover:text-signal md:hidden"
+          >
+            Email
+          </a>
+          <a
+            href={`mailto:${profile.email}`}
+            className="hidden h-11 items-center border border-border-strong px-3 text-sm font-semibold text-foreground transition-colors hover:border-signal hover:text-signal md:inline-flex"
+          >
             {profile.email}
-            <span className="sr-only"> (click to copy)</span>
-          </CopyEmailButton>
+          </a>
           <ThemeToggle />
           <button
             ref={toggleRef}
@@ -77,7 +86,7 @@ export function SiteHeader() {
             aria-expanded={open}
             aria-controls="mobile-navigation"
             onClick={() => setOpen((value) => !value)}
-            className="inline-flex size-11 touch-manipulation items-center justify-center border border-border text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:hidden"
+            className="inline-flex size-11 touch-manipulation items-center justify-center border border-border-strong text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:hidden"
           >
             {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
           </button>
@@ -95,18 +104,21 @@ export function SiteHeader() {
                     href={item.href}
                     onClick={() => setOpen(false)}
                     aria-current={active ? "page" : undefined}
-                    className="flex min-h-12 items-center justify-between py-3 font-heading text-lg font-semibold aria-[current=page]:text-signal"
+                    className="group flex min-h-12 items-center justify-between py-3 font-heading text-lg font-semibold aria-[current=page]:text-signal"
                   >
-                    {item.name}
+                    <span className="group-aria-[current=page]:underline group-aria-[current=page]:decoration-2 group-aria-[current=page]:underline-offset-8">
+                      {item.name}
+                    </span>
                     <span aria-hidden="true">/</span>
                   </Link>
                 </li>
               );
             })}
             <li>
-              <CopyEmailButton className="flex min-h-12 w-full items-center py-3 text-left font-semibold text-signal">
+              <a href={`mailto:${profile.email}`} className="flex min-h-12 items-center gap-2 py-3 font-semibold text-signal">
+                <Mail className="size-4" aria-hidden="true" />
                 {profile.email}
-              </CopyEmailButton>
+              </a>
             </li>
           </ul>
         </div>

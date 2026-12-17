@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { pageCopy } from "../data/page-copy";
+import { profile } from "../data/profile";
 import { projects } from "../data/projects";
+import { resumeVersions, unlistedResumeVariants } from "../data/resume";
+import { SITE_URL } from "../lib/site";
 
 const staticRoutes = [
-  { path: "/", title: "Rizki Kurniawan | Senior Backend Engineer", description: pageCopy.home.meta },
-  { path: "/work", title: "Backend Engineering Work | Rizki Kurniawan", description: pageCopy.work.meta },
+  { path: "/", title: profile.siteTitle, description: pageCopy.home.meta },
+  { path: "/work", title: "Engineering Work | Rizki Kurniawan", description: pageCopy.work.meta },
   { path: "/experience", title: "Experience | Rizki Kurniawan", description: pageCopy.experience.meta },
   { path: "/stack", title: "Technical Stack | Rizki Kurniawan", description: pageCopy.stack.meta },
   { path: "/resume", title: "Resume | Rizki Kurniawan", description: pageCopy.resume.meta },
@@ -21,7 +24,7 @@ const routes = [
 ];
 
 function canonicalUrl(path: string) {
-  return path === "/" ? "https://rizkik.me" : `https://rizkik.me${path}`;
+  return path === "/" ? SITE_URL : `${SITE_URL}${path}`;
 }
 
 test.describe("public portfolio smoke checks", () => {
@@ -50,6 +53,47 @@ test.describe("public portfolio smoke checks", () => {
     }
 
     expect(consoleErrors).toEqual([]);
+  });
+
+  test("a missing page is titled as missing and stays out of search", async ({ request, page }) => {
+    const response = await request.get("/no-such-page");
+    expect(response.status()).toBe(404);
+    await page.goto("/no-such-page");
+    await expect(page).toHaveTitle("Page not found | Rizki Kurniawan");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  });
+
+  test("each unlisted résumé version shares its own preview and stays out of search", async ({ page }) => {
+    for (const variant of unlistedResumeVariants) {
+      const version = resumeVersions[variant];
+      await page.goto(`/resume/${variant}`);
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", `Resume, ${version.title} | Rizki Kurniawan`);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", version.meta);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", `${SITE_URL}/resume/${variant}`);
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/resume\/og\?v=/);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    }
+  });
+
+  test("every indexable page declares its locale for link previews", async ({ page }) => {
+    for (const route of routes) {
+      await page.goto(route.path, { waitUntil: "domcontentloaded" });
+      await expect(page.locator('meta[property="og:locale"]'), route.path).toHaveAttribute("content", "en_US");
+    }
+  });
+
+  test("each case study's Article markup names its author, image and date, and the page shows the same date", async ({ page }) => {
+    for (const project of projects) {
+      await page.goto(`/work/${project.slug}`, { waitUntil: "domcontentloaded" });
+      const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+      const graph = blocks.map((text) => JSON.parse(text)).flatMap((block) => block["@graph"] ?? [block]);
+      const article = graph.find((node) => node["@type"] === "Article");
+      const breadcrumbs = graph.find((node) => node["@type"] === "BreadcrumbList");
+      expect(article.author.name, project.slug).toBe("Rizki Kurniawan");
+      expect(article.image, project.slug).toMatch(new RegExp(`^${SITE_URL.replaceAll(".", "\\.")}/work/${project.slug}/og\\?v=`));
+      expect(breadcrumbs.itemListElement.map((item: { name: string }) => item.name), project.slug).toEqual(["Home", "Work", project.title]);
+      await expect(page.locator("header time"), project.slug).toHaveAttribute("datetime", article.dateModified);
+    }
   });
 
   test("every social image returns a 1200 by 630 PNG", async ({ request }) => {
@@ -109,13 +153,16 @@ test.describe("public portfolio smoke checks", () => {
     }
   });
 
-  test("email copy exposes one live-region confirmation", async ({ page, baseURL }) => {
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(baseURL!).origin });
-    await page.goto("/contact", { waitUntil: "domcontentloaded" });
-    await expect(page.locator('[role="status"]')).toHaveCount(0);
-    await page.locator("main").getByRole("button", { name: "Copy email rizki@ortu.dev", exact: true }).click();
-    await expect(page.locator('[role="status"]')).toHaveCount(1);
-    await expect(page.locator('[role="status"]')).toHaveText("Copied rizki@ortu.dev to clipboard");
+  test("the email address opens a mail draft from the header, footer and /contact", async ({ page }) => {
+    const mailto = "mailto:hello@rizki.me";
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/contact");
+    await expect(page.locator("main").getByRole("link", { name: /hello@rizki\.me/ })).toHaveAttribute("href", mailto);
+    await expect(page.locator("footer").getByRole("link", { name: "hello@rizki.me", exact: true })).toHaveAttribute("href", mailto);
+    await expect(page.locator("header").getByRole("link", { name: "hello@rizki.me", exact: true })).toHaveAttribute("href", mailto);
+    await page.setViewportSize({ width: 375, height: 800 });
+    await expect(page.locator("header").getByRole("link", { name: "Email", exact: true })).toBeVisible();
+    await expect(page.locator("header").getByRole("link", { name: "Email", exact: true })).toHaveAttribute("href", mailto);
   });
 
   test("engineering diagrams enlarge without overflowing the mobile page", async ({ page }) => {
@@ -149,21 +196,6 @@ test.describe("public portfolio smoke checks", () => {
     }
   });
 
-  test("denied clipboard access explains manual copying in one live region", async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator.clipboard, "writeText", {
-        configurable: true,
-        value: () => Promise.reject(new DOMException("Blocked", "NotAllowedError")),
-      });
-    });
-    await page.goto("/contact");
-    await page.locator("main").getByRole("button", { name: "Copy email rizki@ortu.dev", exact: true }).click();
-    const status = page.getByRole("status");
-    await expect(status).toHaveCount(1);
-    await expect(status).toHaveText("Could not copy. Select rizki@ortu.dev and copy it manually.");
-    await expect(status.locator("span")).toHaveCSS("user-select", "text");
-  });
-
   test("non-featured case studies lead with a summary and open the full story on demand", async ({ page }) => {
     for (const project of projects) {
       await page.goto(`/work/${project.slug}`);
@@ -186,6 +218,40 @@ test.describe("public portfolio smoke checks", () => {
     const href = (await page.getByRole("navigation", { name: "Engineering stories" }).getByRole("link").first().getAttribute("href"))!;
     await page.goto(`/work/${deep.slug}${href}`);
     await expect(page.locator(href)).toBeInViewport();
+  });
+
+  test("the case-study contents bar returns focus on Escape and closes when focus leaves it", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/work/funraisin");
+    const toggle = page.getByRole("button", { name: /On this page/ });
+    await toggle.click();
+    const list = page.locator("#toc-bar-list");
+    await list.getByRole("link").first().focus();
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+
+    await toggle.click();
+    await list.getByRole("link").last().focus();
+    await page.keyboard.press("Tab");
+    await expect(list).toHaveCount(0);
+  });
+
+  test("case studies link their organization to /experience and their stack to /stack", async ({ page }) => {
+    for (const project of projects) {
+      await page.goto(`/work/${project.slug}`, { waitUntil: "domcontentloaded" });
+      const organization = page.locator("header dl").getByRole("link", { name: project.organization, exact: true });
+      const href = (await organization.getAttribute("href"))!;
+      expect(href, project.slug).toMatch(/^\/experience#/);
+      const stackLinks = page.locator('a[href^="/stack#"]');
+      expect(await stackLinks.count(), project.slug).toBeGreaterThan(0);
+      await page.goto(href);
+      await expect(page.locator(href.slice("/experience".length)), project.slug).toHaveCount(1);
+    }
+    await page.goto("/stack");
+    for (const id of await page.locator("article[id]").evaluateAll((nodes) => nodes.map((node) => node.id))) {
+      expect(id).toMatch(/^[a-z0-9-]+$/);
+    }
   });
 
   test("case-study jump links target stories and previous/next follow the archive", async ({ page }) => {

@@ -12,7 +12,7 @@ export function SystemTopology({
   caption = "What this system reads in, and what reads from it.",
 }: SystemTopologyProps) {
   return (
-    <figure className="control-surface blueprint-grid relative overflow-hidden p-4 sm:p-6">
+    <figure className="control-surface relative overflow-hidden p-4 sm:p-6">
       <div className="relative z-10 grid gap-5 md:grid-cols-[1fr_auto_1fr] md:items-center">
         <div className="space-y-2" role="group" aria-label="Inputs">
           <p className="field-label inline-block bg-card pr-2">Inputs</p>

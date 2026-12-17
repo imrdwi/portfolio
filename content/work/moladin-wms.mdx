@@ -59,7 +59,7 @@ Each cancellation wrote its own reject reason and remark, updated the approval s
 
 <Result>
 
-Separate scheduled services closed both stale states automatically and recorded whether the manager-response window or the post-approval arrival window had expired. The reason was recorded in approval and inventory history.
+Separate scheduled services closed both stale states automatically and recorded in approval and inventory history whether the manager-response window or the post-approval arrival window had expired.
 
 </Result>
 
@@ -121,7 +121,7 @@ Whether the mobile app should offer a car, BPKB, or combined interwarehouse requ
 
 <Action>
 
-I returned those decisions as explicit capability flags in the inventory API. The interwarehouse create path enforced the same car, BPKB, and combined-request flags, so the response was not only presentation guidance. User-specific check-out flags applied the authorization and inventory conditions on the backend as well.
+I returned those decisions as explicit capability flags in the inventory API. The interwarehouse create path enforced the same car, BPKB, and combined-request flags, so the backend rejected a request the flags did not allow. User-specific check-out flags applied the authorization and inventory conditions on the backend as well.
 
 </Action>
 
@@ -159,6 +159,6 @@ Handed the work to a replacement developer at the end of the assignment, includi
 
 ## Technical decisions
 
-The service already existed in TypeScript, Node.js, Express, and Sequelize, and the assignment ran for two months, so the work extended the existing structure. When a fix would have meant adding properties to the backend response, I raised the performance cost of doing that on every request and asked for the change to be made in the CRM, where the logic it depended on already lived. Moving a fix to the system that owns the rule keeps the cost with the code that caused it.
+The service already existed in TypeScript, Node.js, Express, and Sequelize, and the assignment ran for two months, so the work extended the existing structure. When a fix would have meant adding properties to the backend response, I raised the performance cost of doing that on every request and asked for the change to be made in the CRM, where the logic it depended on already lived.
 
 Cancellations were not one state. A request canceled by a user and a request canceled by the system needed different downstream handling, so the check-in generation skips only the user-canceled ones, identified by an empty rejection reason, instead of skipping every canceled request. Treating them alike would have been less code and would have silently dropped records the warehouse still needed to account for.

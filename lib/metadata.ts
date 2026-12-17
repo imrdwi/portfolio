@@ -43,6 +43,7 @@ export function createMetadata({ title, description, path, absoluteTitle, card }
       title: socialTitle,
       description,
       type: "website",
+      locale: "en_US",
       url: path,
       siteName: "Rizki Kurniawan",
       ...(images ? { images } : {}),

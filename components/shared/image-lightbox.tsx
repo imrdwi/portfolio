@@ -375,6 +375,15 @@ export function ImageLightbox({ src, alt, width, height, children }: ImageLightb
     if (event.key === "+" || event.key === "=") zoomAt(v.s * 2, center);
     else if (event.key === "-") zoomAt(v.s / 2, center);
     else if (event.key === "0") setView(FIT);
+    else if (v.s > 1 && event.key.startsWith("Arrow")) {
+      // Move the view the way the arrow points, a tenth of the stage per press.
+      const stage = stageRef.current;
+      const step = stage ? Math.max(stage.clientWidth, stage.clientHeight) / 10 : 80;
+      const dx = event.key === "ArrowLeft" ? step : event.key === "ArrowRight" ? -step : 0;
+      const dy = event.key === "ArrowUp" ? step : event.key === "ArrowDown" ? -step : 0;
+      event.preventDefault();
+      setView(clamp({ s: v.s, x: v.x + dx, y: v.y + dy }));
+    }
   };
 
   const atMax = view.s >= MAX_ZOOM - 0.01;
@@ -476,11 +485,15 @@ export function ImageLightbox({ src, alt, width, height, children }: ImageLightb
             </div>
           ) : null}
         </div>
+        {/* Keyboard help, shown only where there is a fine pointer, which is where a keyboard is likely. */}
+        <p className="pointer-events-none absolute bottom-3 left-3 z-10 hidden border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-opacity duration-300 starting:opacity-0 in-data-closing:opacity-0 pointer-fine:block">
+          <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>0</kbd> fits, arrow keys pan, <kbd>Esc</kbd> closes
+        </p>
         <button
           type="button"
           data-lightbox-close
           onClick={close}
-          className="absolute top-3 right-3 z-10 inline-flex size-11 touch-manipulation items-center justify-center border border-border bg-card text-foreground transition-[color,opacity] duration-300 hover:text-signal starting:opacity-0 in-data-closing:opacity-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal"
+          className="absolute top-3 right-3 z-10 inline-flex size-11 touch-manipulation items-center justify-center border border-border-strong bg-card text-foreground transition-[color,opacity] duration-300 hover:text-signal starting:opacity-0 in-data-closing:opacity-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal"
         >
           <X aria-hidden="true" className="size-5" />
           <span className="sr-only">Close image</span>

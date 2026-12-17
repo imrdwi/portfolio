@@ -3,12 +3,13 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { monogramDots, monogramPath, monogramViewBox } from "@/components/layout/rk-monogram";
 import { profile } from "@/data/profile";
+import { SITE_HOST } from "@/lib/site";
 
 export const ogSize = { width: 1200, height: 630 };
 export const ogContentType = "image/png";
 
 /** Bump when the card layout changes; the image URL hash only sees card text. */
-export const ogTemplateVersion = 3;
+export const ogTemplateVersion = 4;
 
 const FONT_DIR = join(process.cwd(), "assets", "fonts");
 
@@ -33,13 +34,14 @@ export async function ogResponse(card: React.ReactElement) {
   return new ImageResponse(card, { ...ogSize, fonts: await ogFonts() });
 }
 
+// The dark Graphite Teal values from app/globals.css; Satori cannot read CSS variables.
 const color = {
-  background: "#081016",
-  foreground: "#edf5f3",
-  signal: "#65dccb",
-  border: "#2b4450",
-  muted: "#a8b7ba",
-  onSignal: "#071411",
+  background: "#0d141a",
+  foreground: "#e6edf3",
+  signal: "#4fd1c0",
+  border: "#293943",
+  muted: "#93a5b1",
+  onSignal: "#06201c",
 };
 
 // Satori has no text measurement, so the headline scale is picked from length.
@@ -162,7 +164,7 @@ export function OgCard({ eyebrow, title, chips = [], note }: OgCardProps) {
         }}
       >
         <span style={{ maxWidth: 870 }}>{note}</span>
-        <span style={{ flexShrink: 0, marginLeft: 24 }}>rizkik.me</span>
+        <span style={{ flexShrink: 0, marginLeft: 24 }}>{SITE_HOST}</span>
       </div>
     </div>
   );

@@ -19,9 +19,12 @@ export function EngineeringDiagram({ label, children }: { label: string; childre
       >
         {expanded ? "Fit diagram" : "Enlarge diagram"}
       </button>
-      {expanded ? <p className="mb-3 text-sm text-muted-foreground">Scroll horizontally to read the diagram. Use the arrow keys when the diagram is focused.</p> : null}
+      {/* Below sm the diagram keeps a readable width and scrolls, so the hint shows there too. */}
+      <p className={`mb-3 text-sm text-muted-foreground ${expanded ? "" : "sm:hidden"}`}>
+        Scroll horizontally to read the diagram. Use the arrow keys when the diagram is focused.
+      </p>
       <div id={id} role="region" aria-label={label} tabIndex={0} className="max-w-full overflow-x-auto">
-        <div className={expanded ? "w-[1100px] [&>svg]:h-auto [&>svg]:w-full" : "[&>svg]:h-auto [&>svg]:w-full"}>
+        <div className={expanded ? "w-[1100px] [&>svg]:h-auto [&>svg]:w-full" : "min-w-[800px] sm:min-w-0 [&>svg]:h-auto [&>svg]:w-full"}>
           {children}
         </div>
       </div>

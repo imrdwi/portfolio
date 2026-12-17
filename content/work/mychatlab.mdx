@@ -22,19 +22,21 @@ MyChatLab was my first SoftwareSeni assignment, from August 2021 to February 202
 - The localized transactional email system.
 - Production error monitoring and the investigations that came out of it.
 - Diagnosing conflicting metric definitions between the reports and the app.
+- The database indexing and foreign-key pass, and the query work on the slow users page.
+- Admin features in the Laravel CMS: dashboard metrics, assigning children to a parent or teacher, and the users table filters and export.
 
 </Owned>
 
 <Contributed>
 
-- The database indexing and foreign-key pass, and query optimization in the subscription loading paths.
 - The Asana content import, and the WooCommerce and Midtrans payment endpoint.
+- Lesson flow changes: Chat Course tags, intro lessons for new users, and scoring.
 
 </Contributed>
 
 <TeamOwned>
 
-An established product with an existing team, and I was the junior engineer on it. Tickets came from a project manager, everything went through merge review, and I raised the issues I found for the team to pick up.
+An established product with an existing team, and I was one of its engineers. Tickets came from a project manager, everything went through merge review, and I raised the issues I found for the team to pick up.
 
 </TeamOwned>
 
@@ -58,7 +60,7 @@ I stopped reading the code and ran the same script on two servers. From the Indo
 
 <Result>
 
-A vague performance complaint became a specific, located cause: cross-region latency between the application server and the database, amplified by query count. That moved the fix from optimizing the lesson-skip code to reducing round trips and reconsidering where the two halves run. I reported the two-server comparison on the project channel so the hosting decision remained with the people who could make it.
+The cause was cross-region latency between the application server and the database, amplified by query count. That moved the fix from optimizing the lesson-skip code to reducing round trips and reconsidering where the two halves run. I reported the two-server comparison on the project channel so the hosting decision remained with the people who could make it.
 
 </Result>
 
@@ -74,13 +76,13 @@ Three providers meant three webhook shapes and three notions of what a completed
 
 <Action>
 
-I worked through the lifecycle end to end: separate statuses for one-off Stripe and one-off Midtrans payments, an aggregate filter for every paying user, trial and expired filters for the admin list, a computed remaining-days field that goes negative once expiry has passed, coupon codes recorded against the payment, and cancellation from the parent record. Children inherit subscription state from whichever parent or teacher owns them, so a class does not need per-child billing.
+I worked through the lifecycle end to end: separate statuses for one-off Stripe and one-off Midtrans payments, an aggregate filter for every paying user, trial and expired filters for the admin list, a computed remaining-days field that goes negative once expiry has passed, coupon codes recorded against the payment, and cancellation from the parent record. I implemented the Stripe webhooks and the pay-first signup they feed: a completed payment generates a token, the confirmation email carries it, and signup requires it. Cancelling an account in the admin also cancels its subscription at Stripe or Midtrans, and signing up again restores a cancelled account. Trial signups have their own endpoint and call Zapier hooks once registered, and the trial length, set to five days, became a setting in the admin panel. Children inherit subscription state from whichever parent or teacher owns them, so a class does not need per-child billing.
 
 </Action>
 
 <Result>
 
-Administrators could filter paying, trial, and expired accounts from one subscription model, while children inherited access from the parent or teacher who owned the billing relationship. To confirm the signup fix I ran a real checkout through to completion, then read the `user_subscriptions` row it produced. The defect was in what got written, so the status the interface displayed would not have told me anything. When duplicated email data broke payment lookups after an address change, I traced the drift to the subscriptions table and made profile updates propagate to it. Whether a parent could cancel was still decided by checking if the subscription status contained the word "paid", a workaround the existing status model left in place.
+Administrators could filter paying, trial, and expired accounts from one subscription model, while children inherited access from the parent or teacher who owned the billing relationship. To confirm the signup fix I ran a real checkout through to completion, then read the `user_subscriptions` row it produced. The defect was in what got written, so the status the interface displayed would not have told me anything. When duplicated email data broke payment lookups after an address change, I traced the drift to the subscriptions table and made profile updates propagate to it. I also traced why Midtrans buyers received a payment confirmation email before finishing payment, through Sentry, the WooCommerce webhook logs, and test payments of my own. Whether a parent could cancel was still decided by checking if the subscription status contained the word "paid", a workaround the existing status model left in place.
 
 </Result>
 
@@ -102,7 +104,7 @@ I traced both queries for each disputed number. Login count: the reports counted
 
 <Result>
 
-I documented the definition behind each metric and reported the finding in the project channel. Comparing the underlying record categories showed that the defect was definition drift and not a broken query. The assignment ended before anyone reconciled those queries, so what came out of this was a diagnosis on record and not a shipped fix.
+I documented the definition behind each metric and reported the finding in the project channel. Comparing the underlying record categories showed that the cause was definition drift. The assignment ended before anyone reconciled those queries, so the outcome was a documented diagnosis, not a shipped fix.
 
 </Result>
 
@@ -132,7 +134,19 @@ Migrations were not running on production, and were not failing with an error ei
 
 <Contribution label="Export path">
 
-Stats export returning a 500, exports hanging on a loading screen, and a type error in the table export plugin. Implemented export on the users table with selectable columns.
+Worked on stats export returning a 500, exports hanging on a loading screen, and a type error in the table export plugin. Implemented export on the users table with selectable columns.
+
+</Contribution>
+
+<Contribution label="Admin CMS">
+
+The CMS was Laravel Blade with jQuery and DataTables. I built the admin dashboard metrics and two extended versions of them, a parent picker for creating a child (or associating the child with a teacher instead), expandable child rows under each parent, clickable bar graphs, and a signed login URL for each child, generated on request.
+
+</Contribution>
+
+<Contribution label="Lesson flow">
+
+Tagged lessons into Chat Courses with a per-course limit, cloned the intro lessons into each new user's bookshelf without duplicating them, and released the intro and the two lessons after the Quick Quiz without the spaced-repetition delay.
 
 </Contribution>
 
@@ -160,6 +174,6 @@ Made the parent username nullable across signup and trial signup, and fell back 
 
 Computing scores by querying inside JSON columns was a compromise. It avoided a migration and a backfill on data already stored that way, at the cost of index usage on every read. It met the deadline, but it is not what I would design from scratch.
 
-The slow queries could have been addressed by rewriting them or by adding indexes. I proposed the rewrite and measured it: the same path that took ~20 seconds dropped to ~3 seconds on my run. Residual cost remained because the application server was in Indonesia and the MySQL RDS instance in Australia, so per-query latency still accumulated. I raised the comparison on the ticket; the team preferred indexes, so that is what I implemented. Each index was then checked against query load, and the ones whose write cost was not earning anything back were dropped from production.
+The slow queries could have been addressed by rewriting them or by adding indexes. I proposed the rewrite and measured it: the same path that took ~20 seconds dropped to ~3 seconds on my run. Residual cost remained because the application server was in Indonesia and the MySQL RDS instance in Australia, so per-query latency still accumulated. I raised the comparison on the ticket and made the case to the CTO, who preferred indexes, so that is what I implemented. Each index was then checked against query load, and the ones whose write cost was not earning anything back were dropped from production.
 
 The two-to-four-minute figure is my own measurement from running the same script on two servers, not a published benchmark.

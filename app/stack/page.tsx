@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { createMetadata } from "@/lib/metadata";
 import { ogCards } from "@/lib/og-content";
-import { siteChecks, stackGroups } from "@/data/stack";
+import { siteChecks, stackAnchor, stackGroups } from "@/data/stack";
 import { pageCopy } from "@/data/page-copy";
 
 export const metadata = createMetadata({
@@ -20,7 +20,6 @@ export default function StackPage() {
         <div className="site-shell py-16 sm:py-24">
           <SectionHeading
             level="h1"
-            eyebrow={pageCopy.stack.eyebrow}
             title={pageCopy.stack.title}
             description={pageCopy.stack.description}
           />
@@ -29,7 +28,7 @@ export default function StackPage() {
       <section className="site-shell py-12 sm:py-20">
         <div className="border-b border-border">
           {stackGroups.map((group) => (
-            <article key={group.label} className="grid border-t border-border py-8 lg:grid-cols-[15rem_1fr_15rem] lg:gap-8">
+            <article key={group.label} id={stackAnchor(group.label)} className="grid border-t border-border py-8 lg:grid-cols-[15rem_1fr_15rem] lg:gap-8">
               <div>
                 <h2 className="font-heading text-2xl font-semibold">{group.label}</h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">{group.description}</p>
@@ -51,7 +50,7 @@ export default function StackPage() {
                 <p className="field-label">Evidence</p>
                 <ul className="mt-3 space-y-2">
                   {group.evidence.map((item) => (
-                    <li key={item.href}><Link href={item.href} className="text-sm font-semibold text-signal hover:underline">{item.label} <ArrowRight className="ml-1 inline size-4" aria-hidden="true" /></Link></li>
+                    <li key={item.label}><Link href={item.href} className="text-sm font-semibold text-signal hover:underline">{item.label} <ArrowRight className="ml-1 inline size-4" aria-hidden="true" /></Link></li>
                   ))}
                 </ul>
               </div>
@@ -70,9 +69,13 @@ export default function StackPage() {
             </a>
           </p>
         </section>
-        <div className="mt-12 border-l-2 border-constraint pl-6">
-          <p className="technical-label text-constraint">Exploration, not production depth</p>
-          <p className="mt-3 max-w-2xl text-lg leading-7 text-muted-foreground">I&apos;m currently exploring Go and Rust, but they&apos;re not included above because I haven&apos;t used them in production yet.</p>
+        <div className="mt-12 border-t border-border pt-6">
+          <h2 className="font-heading text-heading font-semibold">Open to Node.js roles</h2>
+          <p className="mt-3 max-w-2xl text-lg leading-relaxed text-body">My deepest stack is PHP and Laravel, but I&apos;m open to Node.js and TypeScript-first roles. <Link href="/work/pepy" className="text-foreground underline decoration-signal underline-offset-4 hover:text-signal">Pepy</Link> was my first Node.js project, and I owned its search sync and OAuth integrations there; <Link href="/work/moladin-wms" className="text-foreground underline decoration-signal underline-offset-4 hover:text-signal">Moladin</Link> followed straight after, extending another team&apos;s TypeScript service. Most of my work carries across stacks: concurrency control, duplicate-payment protection, webhook recovery, provider isolation, and queued background work.</p>
+        </div>
+        <div className="mt-10 border-t border-border pt-6">
+          <h2 className="font-heading text-heading font-semibold">Exploration, not production depth</h2>
+          <p className="mt-3 max-w-2xl text-lg leading-relaxed text-body">I&apos;m currently exploring Go and Rust, but they&apos;re not included above because I haven&apos;t used them in production yet.</p>
         </div>
       </section>
     </div>

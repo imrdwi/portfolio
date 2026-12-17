@@ -3,7 +3,7 @@ export type Project = {
   title: string;
   organization: string;
   period: string;
-  relationship: "Client assignment" | "Internal assignment" | "Employment" | "Freelance" | "Venture";
+  relationship: "Client assignment" | "Internal assignment" | "Employment" | "Freelance" | "Own product" | "Venture";
   role: string;
   type: string;
   link?: string;
@@ -50,7 +50,7 @@ export const projects: Project[] = [
     type: "Fundraising SaaS",
     link: "https://funraisin.co",
     summary:
-      "A fundraising platform running campaigns, donations, regular giving, events, and ticketing for charities in Australia and the UK.",
+      "A fundraising platform running campaigns, donations, regular giving, events, and ticketing for charities in Australia and New Zealand, the UK and Europe, and the US and Canada.",
     seoTitle: "Payment Concurrency at Funraisin",
     ogTitle: "Payment concurrency",
     ogEvidence: "21 concurrent requests → 1 sale in a manual replay test",
@@ -69,10 +69,112 @@ export const projects: Project[] = [
     ],
     inputs: ["Donation forms", "Stripe and PayPal", "Scheduled jobs", "CSV and CRM imports"],
     outputs: ["Campaign pages", "Regular giving schedules", "Salesforce sync", "Admin reporting"],
-    stack: ["PHP", "MySQL", "Stripe", "Salesforce", "AWS S3", "CodeIgniter", "jQuery", "Bootstrap"],
+    stack: ["PHP", "MySQL", "Stripe", "PayPal", "Salesforce", "AWS S3", "CodeIgniter", "jQuery", "Bootstrap"],
     status: "Production",
     featured: true,
-    contentDate: "2026-11-03T00:00:00+07:00",
+    contentDate: "2026-12-12T00:00:00+07:00",
+  },
+  {
+    slug: "ootb-warehouse-sale",
+    title: "OOTB Warehouse Sale Storefront",
+    organization: "ortu.dev",
+    period: "Oct 2025 - Present",
+    relationship: "Own product",
+    role: "Full-stack Engineer",
+    type: "Pre-order storefront",
+    link: "https://ootb26.ortu.dev",
+    summary:
+      "An independent pre-order storefront for Out of the Boox, the yearly Mizan Group book warehouse sale in Yogyakarta (not run by Mizan): customers order before anything is bought, and the copies found at the sale go out first come, first served.",
+    seoTitle: "Proven First-Come Allocation for a Warehouse Sale",
+    ogTitle: "Proven first-come allocation",
+    seoDescription:
+      "How I built a warehouse-sale pre-order storefront whose allocation rules are proved and checked in 369,050 cases, with per-book Postgres locks.",
+    intervention:
+      "Designed, built, and run the whole storefront: Google Sheet catalog sync, fuzzy search, bundle rules, ordering without payment, first-come allocation, and the admin tools used at the sale.",
+    evidence:
+      "Nine allocation rules proved and checked against 369,050 cases; property tests found a data bug and a double-submit race, both fixed.",
+    glance: [
+      "Allocation is a pure function of the receipts and the order queue, so re-running it is always safe",
+      "Nine allocation rules proved on paper, then checked exhaustively (369,050 cases) and with fast-check",
+      "Random API sequences against a real database found a data bug and a double-submit race, both fixed",
+      "Found a deadlock between cancels and receipts, fixed the lock order, and added a test that fires them together",
+      "Syncs a catalog of about 8,500 books from a Google Sheet every 30 minutes; a failed fetch writes nothing",
+    ],
+    inputs: ["Google Sheet catalog", "Customer orders", "Copies bought at the sale"],
+    outputs: ["Allocation results", "Prefilled WhatsApp messages", "CSV shopping list"],
+    stack: ["TypeScript", "Next.js", "NestJS", "PostgreSQL", "Drizzle", "Tailwind CSS", "Vitest", "fast-check", "pnpm", "Turborepo", "Docker", "Cloudflare Tunnel"],
+    status: "Production",
+    featured: true,
+    publishedDate: "2026-12-01T00:00:00+07:00",
+    contentDate: "2026-12-12T00:00:00+07:00",
+  },
+  {
+    slug: "ortu-dev",
+    title: "ortu.dev",
+    organization: "ortu.dev",
+    period: "Jan 2025 - Present",
+    relationship: "Own product",
+    role: "Full-stack Engineer",
+    type: "Studio site and Discord mirror",
+    link: "https://ortu.dev",
+    summary:
+      "My studio site, built as a Discord-style chat app around a real Discord server that a bot copies into SQLite.",
+    seoTitle: "Mirroring a Live Discord Server at ortu.dev",
+    ogTitle: "Mirroring a live Discord server",
+    seoDescription:
+      "How I built a studio site on a live Discord server: a bot writes members and presence to SQLite, and the site streams status changes over Server-Sent Events.",
+    intervention:
+      "Built the site, the Discord bot behind it, and the production deploy on my own server behind a Cloudflare Tunnel.",
+    evidence:
+      "Status changes reach open pages within about a second, through one shared watcher that reads changed rows and pushes them over Server-Sent Events.",
+    glance: [
+      "The bot stores message counts per member, channel, and day, never message text",
+      "One shared watcher reads changed presence rows each second and streams them to every open page",
+      "The bot replies with a playable embed when an Instagram, TikTok, X, or other social link won't play (14 sites), re-encoding video to fit Discord's cap",
+      "Studio messages are rendered on the server, so first paint and crawlers see them",
+    ],
+    inputs: ["Discord gateway events", "Discord REST API", "Market and meme sources"],
+    outputs: ["SQLite roster", "Server-Sent Events", "Playable link embeds"],
+    stack: ["TypeScript", "Next.js", "Node.js", "SQLite", "Discord API", "Server-Sent Events", "Tailwind CSS", "Vitest", "Cloudflare R2", "Docker", "Cloudflare Tunnel"],
+    status: "Production",
+    brief:
+      "My studio site, built to look and behave like a Discord server, with two sides: the studio (who I am, my work, a /hire form) and Orang Tua, a real community server. A Node bot watches the server and writes members, profiles, and presence to SQLite; it stores message counts per member, channel, and day, never message text. The site reads that file. One shared watcher checks for changed presence rows every second while anyone is connected and pushes them to every open page over Server-Sent Events, so a status change shows within about a second. The bot also replies with a playable embed when a link from Instagram, TikTok, X, or 11 other sites will not play in Discord.",
+    publishedDate: "2026-12-01T00:00:00+07:00",
+    contentDate: "2026-12-12T00:00:00+07:00",
+  },
+  {
+    slug: "dome",
+    title: "dome",
+    organization: "ortu.dev",
+    period: "Apr 2024 - Present",
+    relationship: "Own product",
+    role: "Full-stack Engineer",
+    type: "Self-hosted deploy platform",
+    summary:
+      "The platform behind everything public on my home server: one edge, the routes and DNS behind it, sandboxed member apps claimed from Discord, and deploys on push.",
+    seoTitle: "Running Untrusted Apps Next to Root at dome",
+    ogTitle: "Untrusted apps next to root",
+    seoDescription:
+      "How I built a self-hosted deploy platform where one runner holds the Docker socket, member apps can't reach the home network, and deploys can roll back.",
+    intervention:
+      "Designed and built the whole platform: a NestJS API, a Next.js dashboard, a socket-holding runner, the edge Caddy config, the member sandbox and firewall, and the deploy pipeline.",
+    evidence:
+      "Runs ortu.dev, the OOTB storefront, and a client's shop in progress; of 45 pushes in the first eight days of deploy-on-push, 43 went live and the other two were caught and reported.",
+    glance: [
+      "Runs my own apps and a client's shop in progress, each deploying on push",
+      "Only a small runner holds the Docker socket, and it refuses anything that is not a member's container",
+      "Every member container gets the same fixed sandbox: 256 MB, half a CPU, no capabilities, read-only root",
+      "Firewall rules in the mangle table keep member apps off the LAN and Tailscale, even after tailscaled reorders its chains",
+      "Routes are database rows rendered into Caddy config, versioned, and refused while the live edge has drifted",
+      "A deploy script with health waits, image tags, and a one-step rollback that restores the database only after a migration",
+    ],
+    inputs: ["Discord /claim requests", "GitHub pushes", "Docker and edge state", "Cloudflare zones"],
+    outputs: ["Edge routes", "DNS records", "Sandboxed member containers", "Deploy notices in Discord"],
+    stack: ["TypeScript", "NestJS", "Next.js", "SQLite", "Tailwind CSS", "Vitest", "pnpm", "Turborepo", "Docker", "Caddy", "Cloudflare API", "iptables", "zod"],
+    status: "Internal product",
+    featured: true,
+    publishedDate: "2026-12-11T00:00:00+07:00",
+    contentDate: "2026-12-12T00:00:00+07:00",
   },
   {
     slug: "leadplus",
@@ -83,8 +185,10 @@ export const projects: Project[] = [
     role: "Backend Engineer",
     type: "CRM integration platform",
     link: "https://agentpoint.com.au",
+    // The live site now serves a certificate for another host; this is the last public copy from the assignment.
+    redirect: "https://web.archive.org/web/20240530164908/https://www.agentpoint.com.au/",
     summary:
-      "A real-estate data platform that reconciles listings, agents, and contacts from seven CRM providers across Australia and the UK into one shared record model.",
+      "A real-estate data platform that reconciles listings, agents, and contacts from seven CRM providers across Australia, New Zealand, and the UK into one shared record model.",
     seoTitle: "CRM Integration Reliability at Leadplus",
     ogTitle: "CRM integration reliability",
     ogEvidence: "7 CRM providers · 8 downstream products · Provider fault isolation",
@@ -104,10 +208,10 @@ export const projects: Project[] = [
     ],
     inputs: ["Agentbox", "PropertyHUB", "Reapit", "Rex", "VaultRE", "Console", "RateMyAgent"],
     outputs: ["Canonical records", "GraphQL consumers", "REAXML feeds", "Object storage"],
-    stack: ["PHP", "Laravel", "GraphQL", "MongoDB", "MySQL", "Redis", "Laravel Horizon", "React", "AWS S3", "AWS Lambda", "Cloudflare R2", "Datadog"],
+    stack: ["PHP", "Laravel", "GraphQL", "MongoDB", "MySQL", "Redis", "Laravel Horizon", "React", "AWS S3", "AWS Lambda", "Cloudflare Workers", "Cloudflare R2", "PHPUnit", "PHPStan", "Datadog"],
     status: "Production",
     featured: true,
-    contentDate: "2026-10-04T00:00:00+07:00",
+    contentDate: "2026-12-12T00:00:00+07:00",
   },
   {
     slug: "moladin-wms",
@@ -138,7 +242,7 @@ export const projects: Project[] = [
     ],
     inputs: ["Check-in requests", "Approvals", "Scheduled expiry jobs"],
     outputs: ["Custody state", "Inventory history", "Timeout notifications"],
-    stack: ["TypeScript", "Node.js", "Express", "Sequelize", "MySQL"],
+    stack: ["TypeScript", "Node.js", "Express", "Sequelize", "Prisma", "MySQL"],
     status: "Production",
     brief:
       "A two-month SoftwareSeni assignment on Moladin's warehouse service, which tracks used cars and their BPKB ownership certificates as they move between warehouses. I extended an existing TypeScript and Express service whose design predated me. The main change gave interwarehouse transfers two deadlines, one for the manager's response and one for the car's arrival, so a scheduled sweep could cancel each stall with its own reason in the inventory history. I also kept borrow and buyout deadlines off Sundays, limited physical check-in and check-out to staff tied to the warehouse, and returned capability flags so the mobile app offered only actions the backend would accept. QA and I checked the Sunday and authorization rules by hand; the Sunday rule has no regression test.",
@@ -174,11 +278,11 @@ export const projects: Project[] = [
     ],
     inputs: ["Institutional identity", "Midtrans payments", "Program content", "Career activity"],
     outputs: ["Authenticated sessions", "Enrollments and invoices", "CoursePlayer access", "Career records"],
-    stack: ["PHP", "Laravel", "Vue", "Blade", "Tailwind CSS", "MySQL", "Midtrans"],
+    stack: ["PHP", "Laravel", "Vue", "Blade", "Tailwind CSS", "MySQL", "Midtrans", "Google Cloud Platform"],
     status: "Production",
     brief:
-      "A direct freelance engagement with Prasetiya Mulya University, concurrent with my SoftwareSeni role, covering executive-course enrollment and payments. Most of my backend work sat on the path from purchase to access: Midtrans checkout with callback signature and status-API checks before any enrollment, invoice PDFs and confirmation email after a verified payment, and account provisioning into CoursePlayer, a separate Laravel application, so learners could open paid content without signing in again. I also built voucher enrollment on the normal order and enrollment records, and integrated the university's private SSO package while the public pages moved from Vue to server-rendered Laravel for search indexing. I walked each payment state through the Midtrans sandbox one at a time.",
-    contentDate: "2026-10-04T00:00:00+07:00",
+      "A direct freelance engagement with Prasetiya Mulya University, concurrent with my SoftwareSeni role, covering executive-course enrollment and payments. Most of my backend work sat on the path from purchase to access: Midtrans checkout with callback signature and status-API checks before any enrollment, invoice PDFs and confirmation email after a verified payment, and account provisioning into CoursePlayer, a separate Laravel application, so learners could open paid content without signing in again. I also built voucher enrollment on the normal order and enrollment records, investigated issues over SSH on the application's Google Cloud server, and integrated the university's private SSO package while the public pages moved from Vue to server-rendered Laravel for search indexing. I walked each payment state through the Midtrans sandbox one at a time.",
+    contentDate: "2026-12-12T00:00:00+07:00",
   },
   {
     slug: "pepy",
@@ -194,17 +298,17 @@ export const projects: Project[] = [
     seoTitle: "Search Synchronization at Pepy",
     ogTitle: "Search synchronization",
     seoDescription:
-      "How I built an explicit MySQL-to-Elasticsearch synchronization contract and alias-backed reindexing for a multi-tenant planning product.",
+      "How I kept a MySQL-to-Elasticsearch search copy in step with its source, reindexed it when production drifted, and built Pepy's Trello integration.",
     intervention:
-      "Built the MySQL-to-Elasticsearch data contract and third-party integrations for a multi-tenant time-tracking product.",
+      "Extended the MySQL-to-Elasticsearch sync and built the Trello integration for a multi-tenant time-tracking product.",
     evidence:
       "Alias-based reindexing made a rebuild a repeatable command that did not take search offline.",
     glance: [
       "Made Elasticsearch rebuildable without ever emptying the live index, by repointing an alias to a freshly built one",
-      "Neither store reported an error — the first sign of drift was a filter returning the wrong set",
-      "Declared the MySQL-to-Elasticsearch field contract next to each model so reviewers could check the mapping alongside schema changes",
-      "Built the Trello, GitLab, and Google OAuth flows, including a reconnect path needing no support intervention",
-      "Took sub-projects end to end, from migration to a searchable endpoint",
+      "Traced active staff showing as Registered in production to the Elasticsearch user index, and fixed it with a repeatable users reindex",
+      "Extended the per-model field lists and converters that declare the MySQL-to-Elasticsearch mapping next to each model",
+      "Built the Trello integration, including recovery when a user revokes access from Trello's side; worked on GitLab settings and Google sign-up fixes",
+      "Built sub-projects from the migration to the search endpoints, then handed the branch over to finish",
       "A tech lead reviewed every merge request before it reached staging",
     ],
     inputs: ["Trello boards", "GitLab projects", "Google Calendar", "Internal HR system"],
@@ -212,8 +316,8 @@ export const projects: Project[] = [
     stack: ["Node.js", "Express", "MySQL", "Elasticsearch", "React", "Trello API", "GitLab API", "Sentry"],
     status: "Production",
     brief:
-      "SoftwareSeni's own multi-tenant time-tracking product, used internally and by the client Agentpoint. Pepy keeps transactional data in MySQL and a search copy in Elasticsearch, and most of my six months went into keeping that copy correct. Each model declares its searchable fields and a pair of converters next to it, so a schema change has an explicit checklist in review. A rebuild indexes into a new index and repoints an alias, so search stays up during a reindex; DevOps verified the affected index in production afterwards, though that check does not show how writes during a rebuild reach the new index. I also built the Trello, GitLab, and Google OAuth integrations, including reconnection after an upstream token is revoked.",
-    contentDate: "2026-10-04T00:00:00+07:00",
+      "SoftwareSeni's own multi-tenant time-tracking product, used internally and by the client Agentpoint. It was my first Node.js project, joining an existing codebase. Pepy keeps transactional data in MySQL and a search copy in Elasticsearch, and much of my six months touched that copy. Each model declares its searchable fields and a pair of converters next to it, so a schema change has an explicit checklist in review; I extended that pattern rather than designed it. When production showed active staff as Registered, I had DevOps check the database and the Elasticsearch user index, and fixed it with a seeder that reindexes users. A rebuild indexes into a new index and repoints an alias, so search stays up during a reindex. I also built the Trello integration, including recovery when a user revokes access from Trello's side, worked on GitLab's project and board settings, and fixed Google sign-up for team plans.",
+    contentDate: "2026-12-15T00:00:00+07:00",
   },
   {
     slug: "mychatlab",
@@ -241,15 +345,15 @@ export const projects: Project[] = [
       "Measured a query rewrite taking one path from ~20 seconds to ~3 seconds; the team chose indexes instead",
       "Reconciled subscription state written by Stripe, Midtrans, and WooCommerce into one record",
       "Traced two screens disagreeing on the same metric to definition drift, not a broken query",
-      "Junior engineer on an established team; architecture and hosting decisions were not mine",
+      "One of the engineers on an established team; architecture and hosting decisions were not mine",
     ],
     inputs: ["Stripe", "Midtrans", "WooCommerce", "Learning activity"],
     outputs: ["Subscription state", "Localized email", "Admin reporting"],
     stack: ["PHP", "Laravel", "MySQL", "React", "Stripe", "Midtrans", "Sentry", "jQuery", "Bootstrap"],
     status: "Production",
     brief:
-      "A six-month SoftwareSeni assignment on a children's English-learning product for Fun Gum in Auckland, where I was the junior engineer on an established team. Subscription state decided what a child, parent, or teacher could open, and three providers wrote into it: Stripe, Midtrans, and WooCommerce. I worked through that lifecycle, including a signup bug that wrote plain \"Paid\" instead of the monthly status, confirmed by reading the database row after a real checkout. The finding I would point to first is a diagnosis: lesson skips took two to four minutes, and running the same script from an Indonesian and an Australian server traced it to latency against the RDS database in Australia. I reported it so the hosting decision stayed with the team.",
-    contentDate: "2026-10-04T00:00:00+07:00",
+      "A six-month SoftwareSeni assignment on a children's English-learning product for Fun Gum in Auckland, where I was one of the engineers on an established team. Subscription state decided what a child, parent, or teacher could open, and three providers wrote into it: Stripe, Midtrans, and WooCommerce. I worked through that lifecycle, including a signup bug that wrote plain \"Paid\" instead of the monthly status, confirmed by reading the database row after a real checkout. The finding I would point to first is a diagnosis: lesson skips took two to four minutes, and running the same script from an Indonesian and an Australian server traced it to latency against the RDS database in Australia. I reported it so the hosting decision stayed with the team.",
+    contentDate: "2026-12-15T00:00:00+07:00",
   },
   {
     slug: "epayindo",
@@ -307,7 +411,7 @@ export const projects: Project[] = [
       "Older app builds kept signing in after the move to revocable device tokens, and postal figures in the app matched the web application.",
     glance: [
       "Replaced a React Native staff client with Flutter, shipped through initial release and v1.0.1",
-      "Represented two revenue workflows — telecom BHP/USO and postal KPLPU — through one mobile API",
+      "Represented two revenue workflows, telecom BHP/USO and postal KPLPU, through one mobile API",
       "Checked the postal figures against the web application for the same operator; they matched",
       "Migrated authentication to revocable Sanctum device tokens with no client cutover",
       "Older builds still sending the legacy bearer token kept authenticating through a fallback",
@@ -319,7 +423,7 @@ export const projects: Project[] = [
     status: "Production",
     brief:
       "Freelance work for Reksa Karya, concurrent with my job at Java Multi Mandiri and early in my career, on a government system for non-tax state revenue from telecom and postal operators. I built much of a Flutter staff app that replaced an earlier React Native client, and extended the Laravel mobile API behind it. Revenue calculations stayed on the server. The API branched on billing category so postal records got their own mappings, and I compared one operator's postal figures in the mobile app against the web application to confirm they matched. I also moved sign-in to revocable Sanctum device tokens while older builds kept working through a legacy-token fallback.",
-    contentDate: "2026-10-04T00:00:00+07:00",
+    contentDate: "2026-11-16T00:00:00+07:00",
   },
   {
     slug: "stockraken",
@@ -368,7 +472,7 @@ export const projects: Project[] = [
     link: "https://clickoding.id",
     redirect: "https://web.archive.org/web/20250330063026/https://clickoding.id",
     summary:
-      "An internal system turning sales, customer, reporting, and employee operations into shared workflows.",
+      "An internal Laravel ERP and CRM for sales, customer, reporting, and employee workflows.",
     seoTitle: "ERP Workflows and Odoo Migration at ES3-KULA",
     ogTitle: "ERP workflows and an Odoo migration",
     seoDescription:

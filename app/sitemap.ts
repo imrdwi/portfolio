@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { pageCopy, type PageCopy, type PageKey } from "@/data/page-copy";
 import { projects } from "@/data/projects";
+import { SITE_URL } from "@/lib/site";
 
 /** Fallback `lastModified` for entries without a `contentDate`. */
 const defaultContentDate = "2026-09-04T23:25:21+07:00";
@@ -23,7 +24,7 @@ const staticPages: Array<{ path: string; key: PageKey; priority: number }> = [
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://rizkik.me";
+  const baseUrl = SITE_URL;
 
   return [
     ...staticPages.map(({ path, key, priority }) => ({

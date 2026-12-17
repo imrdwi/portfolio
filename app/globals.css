@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @plugin "@tailwindcss/typography";
 
@@ -18,14 +17,22 @@
   --color-secondary-foreground: var(--foreground);
   --color-muted: var(--panel-strong);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--constraint);
-  --color-accent-foreground: var(--constraint-foreground);
+  /* shadcn components use accent as a quiet hover surface, so it maps to the elevated surface;
+     amber stays reachable only as constraint. */
+  --color-accent: var(--panel-strong);
+  --color-accent-foreground: var(--foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--rule);
   --color-input: var(--rule-strong);
   --color-ring: var(--signal);
   --color-signal: var(--signal);
+  --color-signal-hover: var(--signal-hover);
+  --color-signal-subtle: var(--signal-subtle);
+  --color-border-strong: var(--rule-strong);
+  --color-success: var(--success);
+  --color-info: var(--info);
   --color-constraint: var(--constraint);
+  --color-body: var(--body);
   --font-sans: var(--font-source-sans);
   --font-heading: var(--font-barlow);
   --font-mono: var(--font-ibm-plex-mono);
@@ -33,48 +40,97 @@
   --radius-md: 2px;
   --radius-lg: 3px;
   --radius-xl: 4px;
+
+  /* One heading scale: display for page titles, title for section headings, heading for cards and
+     sub-sections. Each step is fluid between a phone and a 1440px screen. Tracking stays at or above
+     -0.03em: tighter than that starts closing the counters of the condensed face. */
+  --text-display: clamp(2rem, 1.55rem + 1.9vw, 3.25rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.03em;
+  --text-title: clamp(1.75rem, 1.55rem + 0.6vw, 2rem);
+  --text-title--line-height: 1.12;
+  --text-title--letter-spacing: -0.02em;
+  --text-heading: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+  --text-heading--line-height: 1.2;
+  --text-heading--letter-spacing: -0.01em;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.35;
 }
 
+/* Graphite Teal. Neutral graphite surfaces and text carry the page; teal is the one brand colour,
+   kept for links, the primary action, focus, selection and the improved state in evidence figures.
+   Amber (constraint) marks limits and the previous, problematic state; it is never a second brand colour.
+   success, info and destructive stay distinct from teal so status never reads as branding.
+
+   Names follow the codebase rather than a generic scale: panel is the surface, panel-strong the
+   elevated surface, rule the separator, rule-strong the boundary of anything interactive or
+   graphical (3:1 against both surfaces), body the reading text and muted-foreground labels.
+   Every text colour here clears 4.5:1 on background, panel and panel-strong in its theme; re-check
+   the pairs after changing any value, since light amber (4.6:1 on background) has little margin. */
 :root {
-  --background: #edf4f1;
-  --foreground: #13282d;
+  --background: #f3f6f5;
+  --foreground: #172b32;
   --panel: #ffffff;
-  --panel-strong: #dce9e4;
-  --muted-foreground: #4b6066;
-  --rule: #a9c1bf;
-  --rule-strong: #748f91;
-  --signal: #0b6f67;
+  --panel-strong: #e8eeec;
+  --muted-foreground: #56676e;
+  --body: #2c3f46;
+  --rule: #d3dcda;
+  --rule-strong: #7b8b91;
+  --signal: #0f766e;
+  --signal-hover: #115e59;
+  --signal-subtle: #e0f2ef;
   --signal-foreground: #ffffff;
-  --constraint: #945c00;
+  --constraint: #b45309;
   --constraint-foreground: #ffffff;
-  --destructive: #a22c29;
+  --success: #15803d;
+  --info: #1d4ed8;
+  --destructive: #b91c1c;
   color-scheme: light;
 }
 
+/* Dark is tuned on its own, not inverted: graphite steps for elevation instead of shadows, and teal
+   and amber pulled down in saturation so they read as accents on a dark page rather than glowing. */
 .dark {
-  --background: #081016;
-  --foreground: #edf5f3;
-  --panel: #10202a;
-  --panel-strong: #172b35;
-  --muted-foreground: #a8b7ba;
-  --rule: #2b4450;
-  --rule-strong: #48636d;
-  --signal: #65dccb;
-  --signal-foreground: #071411;
-  --constraint: #f1b955;
+  --background: #0d141a;
+  --foreground: #e6edf3;
+  --panel: #152129;
+  --panel-strong: #1c2b35;
+  --muted-foreground: #93a5b1;
+  --body: #c3ced6;
+  --rule: #293943;
+  --rule-strong: #647784;
+  --signal: #4fd1c0;
+  --signal-hover: #86e3d6;
+  --signal-subtle: #153531;
+  --signal-foreground: #06201c;
+  --constraint: #e8ad4a;
   --constraint-foreground: #1d1403;
-  --destructive: #ff7b72;
+  --success: #5ccf8a;
+  --info: #93c5fd;
+  --destructive: #f87171;
   color-scheme: dark;
 }
 
 @layer base {
   * {
     @apply border-border;
+    /* Every element already carries the focus color, so transition-colors has no grey-to-teal fade to run when
+       the outline appears. */
+    outline-color: var(--signal);
   }
 
   html {
     @apply bg-background font-sans text-foreground;
     scroll-behavior: smooth;
+    /* Anchored sections land below the 4rem sticky header, with a little air. */
+    scroll-padding-top: 5.5rem;
+  }
+
+  /* Case studies below 1024px add the 3rem table-of-contents bar under the header. */
+  @media (width < 64rem) {
+    html:has(.toc-bar) {
+      scroll-padding-top: 8.5rem;
+    }
   }
 
   body {
@@ -95,8 +151,8 @@
   }
 
   ::selection {
-    background: var(--signal);
-    color: var(--signal-foreground);
+    background: var(--signal-subtle);
+    color: var(--foreground);
   }
 
   :focus-visible {
@@ -114,49 +170,50 @@
     @apply border-t border-border;
   }
 
+  /* Teal is kept for links, active controls and verified evidence, so labels stay neutral. Labels are
+     set in the text face at 13px: monospace is kept for dates, metrics and technology tags, where
+     fixed-width figures help, and reads as noise on every word label. */
   .technical-label {
-    @apply font-mono text-xs font-medium text-signal;
+    @apply text-meta font-semibold text-foreground;
   }
 
-  /* Muted sibling of .technical-label for field labels; eyebrows stay signal-coloured. */
+  /* Muted sibling of .technical-label for field labels. */
   .field-label {
-    @apply font-mono text-xs font-medium text-muted-foreground;
+    @apply text-meta font-semibold text-muted-foreground;
   }
 
   .control-surface {
     @apply border border-border bg-card;
-    box-shadow: 4px 4px 0 color-mix(in srgb, var(--rule) 45%, transparent);
-  }
-
-  .blueprint-grid {
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--rule) 35%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--rule) 35%, transparent) 1px, transparent 1px);
-    background-size: 32px 32px;
   }
 }
 
 .prose {
-  --tw-prose-body: var(--muted-foreground);
+  --tw-prose-body: var(--body);
   --tw-prose-headings: var(--foreground);
-  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-lead: var(--body);
   --tw-prose-links: var(--signal);
   --tw-prose-bold: var(--foreground);
   --tw-prose-counters: var(--muted-foreground);
-  --tw-prose-bullets: var(--signal);
+  --tw-prose-bullets: var(--rule-strong);
   --tw-prose-hr: var(--rule);
   --tw-prose-quotes: var(--foreground);
-  --tw-prose-quote-borders: var(--signal);
+  --tw-prose-quote-borders: var(--rule-strong);
   --tw-prose-code: var(--foreground);
   --tw-prose-captions: var(--muted-foreground);
+}
+
+/* Headings stay at 600, the one Barlow weight the site loads; the typography plugin would set 700. */
+.prose :where(h2, h3, h4) {
+  font-weight: 600;
 }
 
 .prose h2 {
   margin-top: 3rem;
   border-top: 1px solid var(--rule);
   padding-top: 1.5rem;
-  font-size: 1.75rem;
-  letter-spacing: -0.02em;
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
 }
 
 /* Let enlarged diagrams scroll inside their figure instead of widening the grid. */
@@ -191,7 +248,17 @@
 
 .prose p,
 .prose li {
-  line-height: 1.75;
+  line-height: 1.7;
+}
+
+/* Keep reading lines near 70 characters; figures and diagrams keep the full column. */
+.prose :where(p, ul, ol, blockquote):not(:where(figure *, .not-prose, .not-prose *)) {
+  max-width: 68ch;
+}
+
+/* Links darken (or lighten, in dark) on hover as well as thickening the underline. */
+.prose a:hover {
+  color: var(--signal-hover);
 }
 
 .prose code {
@@ -202,12 +269,27 @@
   font-weight: 500;
 }
 
+/* The hero's record squares arrive once, one after another, then hold. Under reduced motion the
+   rule below shortens it to nothing, so they render filled straight away. */
+@keyframes record-arrive {
+  from {
+    opacity: 0.2;
+    transform: scale(0.6);
+  }
+}
+
+.record-arrive {
+  animation: record-arrive 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--i) * 28ms + 200ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
@@ -216,7 +298,7 @@
 @media print {
   @page {
     size: A4;
-    margin: 10mm 12mm;
+    margin: 9mm 12mm;
   }
 
   /* Every colour token has to be listed here. `.dark` and `:root` have equal
@@ -226,15 +308,20 @@
     --background: #ffffff;
     --foreground: #10191c;
     --panel: #ffffff;
-    --panel-strong: #dce9e4;
-    --muted-foreground: #33474d;
-    --rule: #aebbbc;
-    --rule-strong: #748f91;
-    --signal: #075f58;
+    --panel-strong: #eef2f1;
+    --muted-foreground: #3b4a50;
+    --body: #1d2a2f;
+    --rule: #b9c3c2;
+    --rule-strong: #6c7b80;
+    --signal: #0b5f58;
+    --signal-hover: #0b5f58;
+    --signal-subtle: #e0f2ef;
     --signal-foreground: #ffffff;
-    --constraint: #7a4c00;
+    --constraint: #8a4206;
     --constraint-foreground: #ffffff;
-    --destructive: #8f2724;
+    --success: #166534;
+    --info: #1e40af;
+    --destructive: #991b1b;
     color-scheme: light;
   }
 
@@ -264,31 +351,32 @@
     break-inside: auto;
   }
 
-  .print-resume .resume-page-break-before {
-    break-before: page;
+  /* Chrome's default glyph positioning left gaps that PDF text extraction read as spaces ("Educat ion"), so an ATS
+     could miss the heading. Geometric precision keeps the text layer whole. */
+  .print-resume {
+    text-rendering: geometricPrecision;
   }
 
-  .print-resume header {
+  .print-resume .resume-head {
     padding-bottom: 1rem;
   }
 
-  .print-resume header .resume-contact,
-  .print-resume header .resume-engagement {
+  .print-resume .resume-head .resume-contact,
+  .print-resume .resume-head .resume-engagement {
     font-size: 9.5pt;
   }
 
-  .print-resume header h1 {
-    font-size: 34pt;
+  .print-resume .resume-head h1 {
+    font-size: 32pt;
   }
 
-  .print-resume header p {
+  .print-resume .resume-head p {
     margin-top: 0.45rem;
     font-size: 10pt;
-    line-height: 1.35;
   }
 
   .print-resume section {
-    padding-block: 0.75rem;
+    padding-block: 0.6rem;
   }
 
   .print-resume .space-y-9 {
@@ -297,16 +385,31 @@
 
   /* space-y-* uses margins, so tighten them here to keep the resume on two pages. */
   .print-resume .space-y-9 > :not(:last-child) {
-    margin-block-end: 1.1rem;
+    margin-block-end: 0.7rem;
   }
 
-  .print-resume dl.space-y-3 > :not(:last-child) {
+  /* Assignment lines under an employer or own studio. */
+  .print-resume article ul.space-y-2 > :not(:last-child) {
     margin-block-end: 0.3rem;
   }
 
-  .print-resume article p,
-  .print-resume article li {
-    line-height: 1.35;
+  .print-resume dl.space-y-3 > :not(:last-child) {
+    margin-block-end: 0.15rem;
+  }
+
+  /* One line height for all body text on paper: header, entries, public code and skills. Screen classes set their
+     own (skills inherit 1.5), so each text element is named here; headings keep theirs. */
+  .print-resume :is(p, li, dt, dd, address, span, a):not(:is(h1, h2, h3) *) {
+    line-height: 1.3;
+  }
+
+  /* Body text one step under text-sm, so the résumé with its own-products section still fits two pages. */
+  .print-resume .text-sm {
+    font-size: 10pt;
+  }
+
+  .print-resume .resume-products > :not(:last-child) {
+    margin-block-end: 0.2rem;
   }
 
   .print-resume article ul {

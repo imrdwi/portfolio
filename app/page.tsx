@@ -1,18 +1,23 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Quote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProjectCard } from "@/components/shared/project-card";
+import { RaceEvidence } from "@/components/shared/race-evidence";
+import { recognition } from "@/data/recognition";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { profile } from "@/data/profile";
 import { pageCopy } from "@/data/page-copy";
 import { featuredProjects } from "@/data/projects";
-import { assignmentStrip, experiences, formatPeriod, homeAssignments } from "@/data/experience";
+import { assignmentStrip, experiences, homeAssignments } from "@/data/experience";
+import { SITE_URL } from "@/lib/site";
+
+const funraisinRecognition = recognition.funraisin;
 import { createMetadata } from "@/lib/metadata";
 import { ogCards } from "@/lib/og-content";
 
 export const metadata = createMetadata({
-  title: "Senior Backend Engineer",
-  absoluteTitle: "Rizki Kurniawan | Senior Backend Engineer",
+  title: "Senior Software Engineer",
+  absoluteTitle: profile.siteTitle,
   description: profile.seoDescription,
   path: "/",
   card: ogCards.home(),
@@ -24,19 +29,19 @@ export default function Home() {
     "@graph": [
       {
         "@type": "WebSite",
-        "@id": "https://rizkik.me/#website",
+        "@id": `${SITE_URL}/#website`,
         name: "Rizki Kurniawan",
-        url: "https://rizkik.me",
+        url: SITE_URL,
         description: profile.seoDescription,
-        publisher: { "@id": "https://rizkik.me/#person" },
+        publisher: { "@id": `${SITE_URL}/#person` },
       },
       {
         "@type": "ProfilePage",
-        "@id": "https://rizkik.me/#profile",
-        name: "Rizki Kurniawan | Senior Backend Engineer",
-        url: "https://rizkik.me",
-        isPartOf: { "@id": "https://rizkik.me/#website" },
-        mainEntity: { "@id": "https://rizkik.me/#person" },
+        "@id": `${SITE_URL}/#profile`,
+        name: profile.siteTitle,
+        url: SITE_URL,
+        isPartOf: { "@id": `${SITE_URL}/#website` },
+        mainEntity: { "@id": `${SITE_URL}/#person` },
       },
     ],
   };
@@ -48,16 +53,16 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <section className="border-b border-border">
-        <div className="site-shell grid gap-10 py-10 sm:py-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(24rem,0.85fr)] lg:items-center lg:gap-12 lg:py-14">
+        <div className="site-shell grid gap-10 py-8 sm:py-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(24rem,0.85fr)] lg:items-center lg:gap-12 lg:py-14">
           <div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-muted-foreground">
-              <span className="text-signal">{profile.name}</span>
-              <span>{profile.location}</span>
-            </div>
-            <h1 className="mt-6 max-w-4xl font-heading text-[2.75rem] font-semibold leading-[0.98] tracking-[-0.035em] sm:text-6xl lg:text-[4.5rem]">
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-heading text-xl font-semibold">{profile.name}</span>
+              <span className="text-sm text-muted-foreground">{profile.location}</span>
+            </p>
+            <h1 className="mt-4 max-w-3xl font-heading text-display font-semibold">
               {pageCopy.home.title}
             </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-7 text-muted-foreground sm:text-xl sm:leading-8 lg:text-xl lg:leading-8">
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-body">
               {profile.headline}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
@@ -68,46 +73,55 @@ export default function Home() {
                 <Link href="/resume">Resume <ArrowRight /></Link>
               </Button>
             </div>
+            {/* The four facts a recruiter scans for, as one ruled list rather than another card. */}
+            <dl className="mt-8 grid gap-x-8 gap-y-4 border-t border-border pt-5 text-[0.9375rem] leading-snug sm:grid-cols-2">
+              <div>
+                <dt className="field-label">Experience</dt>
+                <dd className="mt-1">{profile.experienceYears} years in production, since 2019</dd>
+              </div>
+              <div>
+                <dt className="field-label">Core stack</dt>
+                <dd className="mt-1">PHP and Laravel · Node.js and TypeScript · React and Next.js</dd>
+              </div>
+              <div>
+                <dt className="field-label">Open to</dt>
+                <dd className="mt-1">Remote senior software, backend, or full-stack roles, any timezone</dd>
+              </div>
+              <div>
+                <dt className="field-label">Currently</dt>
+                <dd className="mt-1">
+                  <Link href={homeAssignments[0].href} className="font-semibold underline decoration-1 underline-offset-4 hover:text-signal hover:decoration-2">
+                    {homeAssignments[0].name}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}via {experiences[0].organization}, since {homeAssignments[0].period.split(" - ")[0]}
+                  </span>
+                </dd>
+              </div>
+            </dl>
           </div>
 
-          <aside className="border border-border bg-card" aria-label="Current role and technical profile">
-            <div className="border-b border-border p-6 sm:p-7">
-              <p className="field-label">Current employer</p>
-              <p className="mt-3 font-heading text-3xl font-semibold">{experiences[0].organization}</p>
-              <p className="mt-2 font-mono text-xs text-muted-foreground">{formatPeriod(experiences[0].period)}</p>
-            </div>
-            <div className="border-b border-border p-6 sm:p-7">
-              <p className="field-label">Current client assignment</p>
-              <p className="mt-3 font-heading text-3xl font-semibold">{homeAssignments[0].name}</p>
-              <p className="mt-2 font-mono text-xs text-muted-foreground">{formatPeriod(homeAssignments[0].period)}</p>
-            </div>
-            <dl className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-              {[
-                ["Experience", `${profile.experienceYears} years`],
-                ["Stack", "PHP / Laravel, Node.js / TypeScript"],
-                ["Focus", "Backend-first, full-stack capable"],
-                ["Engagement", "Full-time / contract / freelance"],
-              ].map(([label, value]) => (
-                <div key={label} className="bg-card p-6 sm:p-7">
-                  <dt className="field-label">{label}</dt>
-                  <dd className="mt-3 text-lg font-semibold">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </aside>
+          <RaceEvidence />
         </div>
       </section>
 
+      {/* Names only: the periods live on /experience, and repeating them here made the strip wrap into a
+          second timeline on phones. */}
       <section className="bg-card">
-        <div className="site-shell flex flex-col gap-3 py-4 sm:flex-row sm:items-baseline sm:gap-6">
-          <p className="shrink-0 whitespace-nowrap font-mono text-xs text-signal">
-            {experiences[0].organization} {formatPeriod(experiences[0].period)}
+        <div className="site-shell flex flex-wrap items-baseline gap-x-5 gap-y-2 py-4 text-sm">
+          <p className="text-muted-foreground">
+            {experiences[0].organization} assignments since {experiences[0].period.split(" - ")[0].split(" ")[1]}
           </p>
-          <ul aria-label={`${experiences[0].organization} assignments`} className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <ul aria-label={`${experiences[0].organization} assignments`} className="flex flex-wrap gap-x-5 gap-y-2">
             {assignmentStrip.map((assignment) => (
               <li key={assignment.name} className="whitespace-nowrap">
-                <span className="font-semibold">{assignment.name}</span>{" "}
-                <span className="font-mono text-xs text-muted-foreground">{assignment.period}</span>
+                {assignment.href ? (
+                  <Link href={assignment.href} className="font-semibold underline decoration-border decoration-1 underline-offset-4 hover:text-signal hover:decoration-signal">
+                    {assignment.name}
+                  </Link>
+                ) : (
+                  <span className="font-semibold">{assignment.name}</span>
+                )}
               </li>
             ))}
           </ul>
@@ -115,20 +129,36 @@ export default function Home() {
       </section>
 
       <section id="selected-work" className="section-rule scroll-mt-16 bg-card">
-        <div className="site-shell py-16 sm:py-24">
+        <div className="site-shell py-14 sm:py-20">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionHeading
-              eyebrow="Case studies"
               title="Selected production systems"
-              description="Payment concurrency at Funraisin and CRM integration reliability at Leadplus: the failures, decisions, and results."
+              description="Payment concurrency at Funraisin, CRM integration reliability at Leadplus, proven first-come allocation in my own warehouse-sale storefront, and dome, the platform that deploys it. Each one names the problem, what I did, and what changed."
             />
-            <Link href="/work" className="font-semibold text-signal underline decoration-1 underline-offset-4 hover:decoration-2">
-              Complete work archive
-            </Link>
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              <Link href="/work" className="font-semibold text-signal underline decoration-1 underline-offset-4 hover:decoration-2">
+                Complete work archive
+              </Link>
+              {/* Client code is private, so the public rebuilds are the code a reviewer can actually read. */}
+              <Link href="/work#public-code" className="font-semibold text-signal underline decoration-1 underline-offset-4 hover:decoration-2">
+                Code you can read
+              </Link>
+            </div>
           </div>
           <div className="mt-10 border-b border-border">
-            {featuredProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}
+            {featuredProjects.map((project) => <ProjectCard key={project.slug} project={project} variant="featured" />)}
           </div>
+          <figure className="mt-12 grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-6">
+            <Quote className="size-8 text-border-strong" aria-hidden="true" />
+            <div>
+              <blockquote className="max-w-3xl font-heading text-heading font-semibold sm:text-[1.75rem] sm:leading-snug">
+                &ldquo;{funraisinRecognition.quote}&rdquo;
+              </blockquote>
+              <figcaption className="mt-4 text-sm text-muted-foreground">
+                {funraisinRecognition.by} - {funraisinRecognition.award}
+              </figcaption>
+            </div>
+          </figure>
         </div>
       </section>
 

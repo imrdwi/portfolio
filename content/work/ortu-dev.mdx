@@ -1,0 +1,112 @@
+---
+title: "ortu.dev"
+---
+
+## System context
+
+ortu.dev is my studio site, live at [ortu.dev](https://ortu.dev). It has been up since early 2025; this is the late-2026 rebuild. It looks and behaves like a Discord server with two sides in the server rail. The studio side has who I am, my work in a showcase channel, a log of what I have shipped, and a /hire form. The Orang Tua side is a real Discord community, with its members, their profiles, and who is online right now.
+
+Underneath the Discord look, the site is a read-only mirror of a live Discord server: a bot watches the server and writes what it sees to a SQLite file, and the website reads that file. I built both, along with the production deploy.
+
+## My scope
+
+<Scope>
+
+<Owned>
+
+- The Next.js site: the studio and community channels, profiles, and the English and Indonesian copy.
+- The Node bot that copies the Discord server into SQLite, and its link-embed fixer.
+- Live presence over Server-Sent Events.
+- The production deploy on my own server: the site and the bot as two Docker containers, reached through the Cloudflare Tunnel and the edge that dome manages, and deployed through dome on every push.
+
+</Owned>
+
+</Scope>
+
+## Key engineering work
+
+<Story capability="Realtime" title="Live status from a file the bot writes">
+
+<Problem>
+
+Discord pushes status changes to the bot as they happen, but the site cannot talk to Discord for each visitor, and the bot and site run in separate containers that share only the SQLite file. A status change should still reach an open page quickly, without each visitor costing a database connection or a poll.
+
+</Problem>
+
+<Action>
+
+The bot writes each status change to the database as Discord sends it. On the site, one shared watcher keeps the database open while anyone is connected, reads the rows that changed each second, and pushes them to every open stream as Server-Sent Events. A new stream gets everyone's status first, then only changes, and a comment line every 25 seconds keeps Cloudflare and other proxies from dropping a quiet stream. While connected, the bot also writes a heartbeat, and the site hides statuses once it goes stale rather than showing everyone as online forever.
+
+</Action>
+
+<Result>
+
+A status change shows on open pages within about a second of the bot seeing it, at the cost of one database read per second however many visitors are connected.
+
+</Result>
+
+</Story>
+
+<Story capability="Privacy" title="Friends on a public page">
+
+<Problem>
+
+The community members are real people, mostly friends, and a portfolio is the last place their messages should appear. The bot still has to see messages, to count activity and to find links for the embed fixer.
+
+</Problem>
+
+<Action>
+
+The bot reads message content only in memory, to find links for the embed fixer. What it stores is message counts per member, channel, and day, plus 30 days of online-status snapshots. The chatter the site plays in its channels is a scripted conversation around a public meme, not messages from the server.
+
+</Action>
+
+<Result>
+
+No message text is ever written to disk, so the site has none to show or leak.
+
+</Result>
+
+</Story>
+
+## Other contributions
+
+<Contributions>
+
+<Contribution label="Link embeds">
+
+When someone posts a link from Instagram, TikTok, X, or 11 other sites that Discord will not play, the bot replies with one that does: a fixer link checked to actually play, or the video downloaded with yt-dlp and re-encoded with ffmpeg to fit Discord's upload cap. Longer videos go to R2. A timeout kills yt-dlp's whole process tree, not just its parent.
+
+</Contribution>
+
+<Contribution label="Hire form">
+
+Enquiries go to a private Discord channel through a webhook whose URL never leaves the server. The endpoint caps the body size, rate-limits by client IP, and gives a filled honeypot a quiet success.
+
+</Contribution>
+
+<Contribution label="Server rendering">
+
+The studio's opening messages are deterministic, so they are part of the initial state and rendered on the server. The first paint and crawlers see the content; only message times wait for the browser, because they depend on the visitor's clock.
+
+</Contribution>
+
+<Contribution label="dome from Discord">
+
+The bot is the Discord side of [dome](/work/dome): members claim, release, and redeploy their `ortu.dev` names with slash commands, and the moderators' channel gets dome's deploy notices. The bot holds only a token for dome's internal routes.
+
+</Contribution>
+
+<Contribution label="Badge referrals">
+
+Sites I build carry a "dibuat oleh ortu.dev" badge that links to `ortu.dev/showcase?ref=<project>`, and the page opens on that project and says where the visitor came from. The OOTB warehouse sale storefront is the first.
+
+</Contribution>
+
+</Contributions>
+
+## Technical decisions
+
+SQLite as the only link between the bot and the site keeps them independent: either can restart without the other noticing, and the site works from the last known state if the bot is down. The cost is that "live" means polling the file, which the shared watcher keeps to one read per second.
+
+Tests run on Vitest, with fast-check property tests, over the pure modules (presence diffs, the roster filter, link parsing, locale) and over the API routes against a test bot database. The UI is checked in a browser.

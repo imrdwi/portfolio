@@ -17,7 +17,7 @@ export function ThemeToggle() {
 
   return (
     <div
-      className="flex h-11 items-center border border-border bg-background p-0.5"
+      className="flex h-12 items-center border border-border-strong bg-background p-0.5"
       role="group"
       aria-label="Color theme"
     >
@@ -35,7 +35,7 @@ export function ThemeToggle() {
             title={label}
             disabled={!mounted}
             onClick={() => setTheme(value)}
-            className="inline-flex size-10 touch-manipulation items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-inset disabled:cursor-wait aria-pressed:bg-muted aria-pressed:text-signal"
+            className="inline-flex size-11 touch-manipulation items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-inset disabled:cursor-wait aria-pressed:bg-signal-subtle aria-pressed:text-signal"
           >
             <Icon className="size-4" aria-hidden="true" />
           </button>

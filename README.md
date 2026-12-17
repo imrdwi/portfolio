@@ -1,4 +1,4 @@
-# rizkik.me
+# rizki.me
 
 Evidence-first portfolio for Rizki Kurniawan, a Senior Backend Engineer with 7+ years of experience building payment workflows, third-party integrations, data synchronization, search, and operational software. The site is backend-first and makes full-stack capability visible where a feature crosses the API boundary.
 

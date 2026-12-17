@@ -6,6 +6,8 @@ export type Assignment = {
   functionalScope: string;
   summary: string;
   slug?: string;
+  /** One line for the résumé, used on own products only; `backend` replaces it on the backend version. Name the stack. */
+  resume?: { note: string; backend: string };
 };
 
 export type Experience = {
@@ -26,14 +28,14 @@ export const experiences: Experience[] = [
     relationship: "Employment",
     functionalScope: "Software Engineer",
     summary:
-      "Five assignments in one continuing SoftwareSeni role — Funraisin, Leadplus, and more.",
+      "Five client assignments in one continuing role: Funraisin, Leadplus, Moladin, Pepy, and MyChatLab.",
     assignments: [
       {
         name: "Funraisin",
         period: "Jun 2025 - Present",
         functionalScope: "Full-stack Engineer",
         summary:
-          "Protected the matched-giving and raffle payment paths with MySQL named locks, transactions, and row-level locking. Worked most of the tickets on two initiatives, Third Party Event Management and Designated Giving, and was named Legend of the Month by the Funraisin AU team for November 2025.",
+          "Protected the matched-giving and raffle payment paths with MySQL named locks, transactions, and row-level locking; in a replay of 21 concurrent webhook requests, raffle sale records went from 21 to 1. Worked most of the tickets on two initiatives, Third Party Event Management and Designated Giving, did code review for the pod, and was named Legend of the Month by the Funraisin team for November 2025.",
         slug: "funraisin",
       },
       {
@@ -41,7 +43,7 @@ export const experiences: Experience[] = [
         period: "Oct 2022 - May 2025",
         functionalScope: "Backend Engineer",
         summary:
-          "Improved CRM integration reliability through provider-specific throttling, webhook recovery, identity resolution, direct-to-R2 uploads, and Laravel and PHP upgrades.",
+          "Worked across the Accounts, Attachment, Events, and Realty microservices: provider-specific throttling, webhook recovery, identity resolution, direct-to-R2 uploads, PHPUnit tests, and the Laravel 8 to 10 and PHP 7.4 to 8.1 upgrades.",
         slug: "leadplus",
       },
       {
@@ -58,7 +60,7 @@ export const experiences: Experience[] = [
         period: "Mar 2022 - Aug 2022",
         functionalScope: "Backend Engineer",
         summary:
-          "Built an explicit MySQL-to-Elasticsearch synchronization contract and repeatable alias-backed reindexing, plus Trello, GitLab, and Google OAuth integrations.",
+          "Built the Trello integration, from connecting and choosing boards to recovering when a user revokes access in Trello, and GitLab's project and board settings. Extended the MySQL-to-Elasticsearch sync and reindexed users after production search showed active staff as Registered.",
         slug: "pepy",
       },
       {
@@ -68,6 +70,53 @@ export const experiences: Experience[] = [
         summary:
           "Owned subscription state across Stripe, Midtrans, and WooCommerce. Traced a two-to-four-minute production operation to cross-region database latency amplified by query count.",
         slug: "mychatlab",
+      },
+    ],
+  },
+  {
+    organization: "ortu.dev",
+    period: "Apr 2024 - Present",
+    relationship: "Venture",
+    functionalScope: "Owner and engineer",
+    summary:
+      "My own studio, alongside SoftwareSeni: products I design, build, and run on a home server, each deployed by dome.",
+    assignments: [
+      {
+        name: "OOTB Warehouse Sale Storefront",
+        shortName: "OOTB",
+        period: "Oct 2025 - Present",
+        functionalScope: "Full-stack Engineer",
+        summary:
+          "Pre-order storefront for a yearly warehouse book sale: a Next.js storefront and a NestJS and Postgres API that allocates scarce copies first come, first served under per-book locks, with its allocation rules checked in 369,050 cases.",
+        slug: "ootb-warehouse-sale",
+        resume: {
+          note: "Next.js storefront and NestJS API for a yearly book sale; first-come allocation rules checked in 369,050 cases.",
+          backend: "NestJS and Postgres pre-order API; first-come allocation under per-book locks, checked in 369,050 cases.",
+        },
+      },
+      {
+        name: "dome",
+        period: "Apr 2024 - Present",
+        functionalScope: "Full-stack Engineer",
+        summary:
+          "Self-hosted deploy platform with a NestJS API and a Next.js dashboard: one edge for every site, deploys on push, and member apps sandboxed and firewalled off the home network.",
+        slug: "dome",
+        resume: {
+          note: "Self-hosted deploy platform with a NestJS API and Next.js dashboard: sandboxed apps, deploys on push.",
+          backend: "Self-hosted deploy platform with a NestJS API: deploys on push, member apps sandboxed off the LAN.",
+        },
+      },
+      {
+        name: "ortu.dev",
+        period: "Jan 2025 - Present",
+        functionalScope: "Full-stack Engineer",
+        summary:
+          "Discord-style studio site in Next.js over a live mirror of a Discord server, with member presence pushed to open pages over Server-Sent Events.",
+        slug: "ortu-dev",
+        resume: {
+          note: "Discord-style studio site in Next.js over a live Discord mirror, with presence pushed over Server-Sent Events.",
+          backend: "A TypeScript bot mirrors a live Discord server into SQLite and pushes presence over Server-Sent Events.",
+        },
       },
     ],
   },
@@ -126,9 +175,19 @@ export const experiences: Experience[] = [
     relationship: "Freelance",
     functionalScope: "Software Engineer",
     summary:
-      "Concurrent freelance work alongside Java Multi Mandiri employment. Extended the Flutter client and its Laravel API across authentication, assessment verification (coklit), correspondence, and receivables. The device-token migration stayed backward compatible with older clients.",
+      "Concurrent freelance work alongside Java Multi Mandiri employment. Extended the Flutter client and its Laravel API across authentication, assessment verification (coklit), correspondence, and receivables. I kept the device-token migration backward compatible with older clients.",
   },
 ];
+
+/** Fragment id of an organization's entry on /experience, e.g. "ortu.dev" to "ortu-dev". */
+export function experienceAnchor(organization: string) {
+  return organization.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+/** The /experience entry behind a project's organization ("SoftwareSeni / Funraisin" is under SoftwareSeni). */
+export function experienceFor(organization: string) {
+  return experiences.find((experience) => experience.organization === organization.split(" / ")[0]);
+}
 
 /** The two most recent assignments for the homepage (assignments are newest first). */
 export const homeAssignments = (experiences[0].assignments ?? [])
@@ -141,18 +200,13 @@ export const homeAssignments = (experiences[0].assignments ?? [])
     href: `/work/${assignment.slug}`,
   }));
 
-/** Compact period for the homepage strip: "Aug–Sep 2022", "Oct 2022 – May 2025", "Jun 2025 – Present". */
+/** Compact period for the homepage strip: "Aug-Sep 2022", "Oct 2022 - May 2025", "Jun 2025 - Present". */
 function compactPeriod(period: string) {
   const [start, end] = period.split(" - ");
-  if (!end || end === "Present") return `${start} – Present`;
+  if (!end || end === "Present") return `${start} - Present`;
   const [startMonth, startYear] = start.split(" ");
   const [endMonth, endYear] = end.split(" ");
-  return startYear === endYear ? `${startMonth}–${endMonth} ${endYear}` : `${start} – ${end}`;
-}
-
-/** "Aug 2021 - Present" → "Aug 2021 – Present". compactPeriod parses the stored hyphen. */
-export function formatPeriod(period: string) {
-  return period.replace(" - ", " – ");
+  return startYear === endYear ? `${startMonth}-${endMonth} ${endYear}` : period;
 }
 
 /** Every assignment for the homepage employer strip, newest first. */
@@ -160,6 +214,7 @@ export const assignmentStrip = (experiences[0].assignments ?? []).map((assignmen
   name: assignment.shortName ?? assignment.name,
   period: compactPeriod(assignment.period),
   current: index === 0,
+  href: assignment.slug ? `/work/${assignment.slug}` : undefined,
 }));
 
 /** The capability tiles on /experience. Also supplies the chips on its /og card. */
@@ -167,7 +222,7 @@ export const capabilities: Array<[label: string, detail: string]> = [
   ["Backend systems", "APIs, business workflows, background jobs, payments"],
   ["Integrations and data", "Webhooks, external APIs, synchronization, data normalization"],
   ["Production engineering", "Reliability, observability, migrations, legacy compatibility"],
-  ["Remote delivery", "Australian, New Zealand, and UK clients since 2021, mostly async through tickets and pull requests, with daily standups where the team ran them"],
+  ["Remote delivery", "Australian and New Zealand teams since 2021, mostly async through tickets and pull requests, with daily standups where the team ran them"],
   ["Full-stack delivery", "Backend APIs, admin tools, and the user-facing interfaces that depend on them"],
-  ["Joining a codebase", "Six of the ten systems in the work archive were already in production when I joined"],
+  ["Joining a codebase", "Nine of the ten employer and client systems in the work archive were already underway when I joined, seven of them in production. Pepy was my first Node.js project: I joined an existing product and owned its search sync and three OAuth integrations, then extended another team's TypeScript service on Moladin"],
 ];

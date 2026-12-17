@@ -11,7 +11,7 @@ title: "Funraisin"
 
 Funraisin is a fundraising platform for charity events, peer-to-peer campaigns, donations, ticketing, and community fundraising. It runs on CodeIgniter with MySQL, jQuery, and Bootstrap.
 
-The constraints matter more here than the stack does. The system encodes years of fundraising rules, and live campaigns depend on those rules behaving exactly as they do today. It has also accumulated template generations: legacy templates, a classic builder, a visual builder, and the current donation block. A setting frequently has to exist at both platform and event level, and render correctly in all four.
+The system encodes years of fundraising rules, and live campaigns depend on those rules behaving exactly as they do today. It has also accumulated template generations: legacy templates, a classic builder, a visual builder, and the current donation block. A setting frequently has to exist at both platform and event level, and render correctly in all four.
 
 Many tickets touch money: donations, matched giving, regular giving, refunds, receipting, and tax. For payment-related work, correctness under concurrency and compatibility with existing configuration are recurring constraints.
 
@@ -19,7 +19,7 @@ I joined Funraisin through SoftwareSeni in June 2025 and am still on it. The rol
 
 Each client runs its own Funraisin site on its own domain, and I get access to one only when investigating an issue on it. With no platform-wide view of donation volume or revenue, the stories below report what I tested and observed, not production totals.
 
-The codebase is CodeIgniter 3 with no automated test suite. A QA engineer has started adding Playwright end-to-end tests, but my own changes are verified by reproducing the issue on demo and bugfix branches, often with scripted dummy data or a charity's Stripe test keys, and attaching before-and-after evidence to the ticket. Where a story below says there is no regression test, that is why.
+The codebase is CodeIgniter 3 with no automated test suite. A QA engineer has started adding Playwright end-to-end tests, but I verify my own changes by reproducing the issue on demo and bugfix branches, often with scripted dummy data or a charity's Stripe test keys, and attaching before-and-after evidence to the ticket. Where a story below says there is no regression test, that is why.
 
 ## My scope
 
@@ -72,9 +72,13 @@ I moved the calculation into the model used by donation pages, then added a per-
 
 Matched-giving requests for the same pool now pass through one locked calculation and insert path. I submitted two donations to the same pool at the same moment from separate browser sessions, then read the donation rows back to see that one match calculation had landed and the total had stayed under the sponsor's cap. This was a manual check, not a load test: it covers a genuine concurrent submission and says nothing about sustained volume.
 
-I later rebuilt the pattern from scratch, without client code, at [github.com/imrdwi/matched-giving-lock](https://github.com/imrdwi/matched-giving-lock). The rebuild adds what the production change did not have: an automated test that fires real concurrent requests.
+I later rebuilt the pattern from scratch, without client code, at [github.com/imrdwi/matched-giving-lock](https://github.com/imrdwi/matched-giving-lock). Unlike the production change, the rebuild has an automated test that fires real concurrent requests.
 
 </Result>
+
+<Tradeoff>
+Donations to the same pool now wait for each other during the calculation and insert. A lock in a request path adds overhead on every request, so I kept it at the payment boundary rather than applying it more widely.
+</Tradeoff>
 
 <figure>
 <Diagram label="Matched-giving concurrency">
@@ -87,17 +91,17 @@ I later rebuilt the pattern from scratch, without client code, at [github.com/im
 <marker id="mg-arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted-foreground)"></path></marker>
 </defs>
 
-<text x="0" y="12" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10" fontWeight="500">Before</text>
+<text x="0" y="12" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11" fontWeight="500">Before</text>
 <rect x="0" y="34" width="110" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
 <text x="55" y="59" textAnchor="middle" fill="var(--foreground)" fontFamily="var(--font-barlow), sans-serif" fontSize="13" fontWeight="600">Request A</text>
 <rect x="0" y="88" width="110" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
 <text x="55" y="113" textAnchor="middle" fill="var(--foreground)" fontFamily="var(--font-barlow), sans-serif" fontSize="13" fontWeight="600">Request B</text>
 <rect x="300" y="57" width="160" height="48" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
 <text x="380" y="80" textAnchor="middle" fill="var(--foreground)" fontFamily="var(--font-barlow), sans-serif" fontSize="13" fontWeight="600">Pool balance</text>
-<text x="380" y="95" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10">same read</text>
+<text x="380" y="95" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11">same read</text>
 <rect x="620" y="57" width="140" height="48" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
 <text x="690" y="80" textAnchor="middle" fill="var(--foreground)" fontFamily="var(--font-barlow), sans-serif" fontSize="13" fontWeight="600">Inserts</text>
-<text x="690" y="95" textAnchor="middle" fill="var(--constraint)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10">2 matches — over cap</text>
+<text x="690" y="95" textAnchor="middle" fill="var(--constraint)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11">2 matches: over cap</text>
 <path d="M110 54 H292" fill="none" stroke="var(--constraint)" strokeWidth="3.5" markerEnd="url(#mg-arrow-amber)"></path>
 <path d="M110 108 H292" fill="none" stroke="var(--constraint)" strokeWidth="3.5" markerEnd="url(#mg-arrow-amber)"></path>
 <path d="M460 81 H612" fill="none" stroke="var(--constraint)" strokeWidth="3.5" markerEnd="url(#mg-arrow-amber)"></path>
@@ -105,17 +109,17 @@ I later rebuilt the pattern from scratch, without client code, at [github.com/im
 
 <line x1="0" y1="180" x2="760" y2="180" stroke="var(--rule)" strokeWidth="1"></line>
 
-<text x="0" y="212" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10" fontWeight="500">After</text>
+<text x="0" y="212" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11" fontWeight="500">After</text>
 <rect x="0" y="234" width="120" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
 <text x="60" y="259" textAnchor="middle" fill="var(--foreground)" fontFamily="var(--font-barlow), sans-serif" fontSize="13" fontWeight="600">Request</text>
 <rect x="180" y="234" width="150" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
-<text x="255" y="252" textAnchor="middle" fill="var(--signal)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10" fontWeight="600">lock → check → insert</text>
-<text x="255" y="265" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="9">one at a time</text>
+<text x="255" y="252" textAnchor="middle" fill="var(--signal)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11" fontWeight="500">lock → check → insert</text>
+<text x="255" y="265" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10">one at a time</text>
 <rect x="380" y="234" width="120" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
 <text x="440" y="259" textAnchor="middle" fill="var(--foreground)" fontFamily="var(--font-barlow), sans-serif" fontSize="13" fontWeight="600">Unlock</text>
 <rect x="620" y="234" width="140" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
-<text x="690" y="252" textAnchor="middle" fill="var(--signal)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10" fontWeight="600">1 match</text>
-<text x="690" y="265" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="9">under cap</text>
+<text x="690" y="252" textAnchor="middle" fill="var(--signal)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11" fontWeight="500">1 match</text>
+<text x="690" y="265" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10">under cap</text>
 <path d="M120 254 H172" fill="none" stroke="var(--muted-foreground)" strokeWidth="1.5" markerEnd="url(#mg-arrow-muted)"></path>
 <path d="M330 254 H372" fill="none" stroke="var(--signal)" strokeWidth="3.5" markerEnd="url(#mg-arrow-teal)"></path>
 <path d="M500 254 H612" fill="none" stroke="var(--signal)" strokeWidth="3.5" markerEnd="url(#mg-arrow-teal)"></path>
@@ -137,15 +141,19 @@ After the matched-giving fix, I checked the raffle sale path for the same race a
 
 <Action>
 
-I made creation atomic by claiming the temporary raffle sale record &mdash; deleting it and checking affected rows. The winner inserts the raffle sale. Losers see zero affected rows, wait 2 seconds, and look up the committed sale by order number instead of creating a duplicate.
+I made creation atomic by claiming the temporary raffle sale record: deleting it and checking affected rows. The winner inserts the raffle sale. Losers see zero affected rows, wait 2 seconds, and look up the committed sale by order number instead of creating a duplicate.
 
 </Action>
 
 <Result>
 
-I reproduced the race with a script that replayed a completed payment's PayPal webhook payload as 20 concurrent requests alongside the genuine one, so 21 hit the path at once. Before the fix, it left 21 sale records: 1 from the genuine request and 20 from the replay. After the fix, it left 1. This was a manual replay check, not an automated regression guarantee. The result alone does not establish what happens if the winning request stalls or fails after claiming the temporary record. There is no automated race test yet.
+I reproduced the race with a script that replayed a completed payment's PayPal webhook payload as 20 concurrent requests alongside the genuine one, so 21 hit the path at once. Before the fix, it left 21 sale records: 1 from the genuine request and 20 from the replay. After the fix, it left 1. This was a manual replay check, and there is no automated race test yet.
 
 </Result>
+
+<Tradeoff>
+The 2-second wait survives the change, but only for losing requests reading back a sale that already exists. The replay does not establish what happens if the winning request stalls or fails after claiming the temporary record.
+</Tradeoff>
 
 <figure>
 <Diagram label="Raffle-sale concurrency">
@@ -158,38 +166,38 @@ I reproduced the race with a script that replayed a completed payment's PayPal w
 <marker id="raffle-arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted-foreground)"></path></marker>
 </defs>
 
-<text x="0" y="12" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10" fontWeight="500">Before</text>
+<text x="0" y="12" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11" fontWeight="500">Before</text>
 <rect x="0" y="34" width="140" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
 <text x="70" y="59" textAnchor="middle" fill="var(--foreground)" fontFamily="var(--font-barlow), sans-serif" fontSize="12" fontWeight="600">Concurrent webhooks</text>
 <rect x="300" y="34" width="150" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
 <text x="375" y="59" textAnchor="middle" fill="var(--foreground)" fontFamily="var(--font-barlow), sans-serif" fontSize="12" fontWeight="600">Fixed delay</text>
 <rect x="620" y="34" width="140" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
-<text x="690" y="52" textAnchor="middle" fill="var(--constraint)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10" fontWeight="600">21 sales</text>
-<text x="690" y="65" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="9">for 1 purchase</text>
+<text x="690" y="52" textAnchor="middle" fill="var(--constraint)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11" fontWeight="500">21 sales</text>
+<text x="690" y="65" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10">for 1 purchase</text>
 <path d="M140 54 H292" fill="none" stroke="var(--constraint)" strokeWidth="3.5" markerEnd="url(#raffle-arrow-amber)"></path>
 <path d="M450 54 H612" fill="none" stroke="var(--constraint)" strokeWidth="3.5" markerEnd="url(#raffle-arrow-amber)"></path>
 <text x="0" y="122" fill="var(--muted-foreground)" fontFamily="var(--font-source-sans), sans-serif" fontSize="12">A fixed delay hid the race without deciding which request created the record.</text>
 
 <line x1="0" y1="150" x2="760" y2="150" stroke="var(--rule)" strokeWidth="1"></line>
 
-<text x="0" y="182" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10" fontWeight="500">After</text>
+<text x="0" y="182" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11" fontWeight="500">After</text>
 <rect x="0" y="204" width="140" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
 <text x="70" y="222" textAnchor="middle" fill="var(--foreground)" fontFamily="var(--font-barlow), sans-serif" fontSize="12" fontWeight="600">Claim record</text>
-<text x="70" y="235" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="9">delete + affected rows</text>
+<text x="70" y="235" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10">delete + affected rows</text>
 <rect x="200" y="204" width="130" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
-<text x="265" y="229" textAnchor="middle" fill="var(--signal)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10" fontWeight="600">winner → insert</text>
+<text x="265" y="229" textAnchor="middle" fill="var(--signal)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11" fontWeight="500">winner → insert</text>
 <rect x="380" y="204" width="150" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
-<text x="455" y="222" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10">loser → wait 2s</text>
-<text x="455" y="235" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="9">lookup by order no.</text>
+<text x="455" y="222" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11">loser → wait 2s</text>
+<text x="455" y="235" textAnchor="middle" fill="var(--muted-foreground)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10">lookup by order no.</text>
 <rect x="620" y="204" width="140" height="40" fill="var(--panel)" stroke="var(--rule)" strokeWidth="1"></rect>
-<text x="690" y="229" textAnchor="middle" fill="var(--signal)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="10" fontWeight="600">1 sale</text>
+<text x="690" y="229" textAnchor="middle" fill="var(--signal)" fontFamily="var(--font-ibm-plex-mono), monospace" fontSize="11" fontWeight="500">1 sale</text>
 <path d="M140 224 H192" fill="none" stroke="var(--signal)" strokeWidth="3.5" markerEnd="url(#raffle-arrow-teal)"></path>
 <path d="M330 224 H372" fill="none" stroke="var(--muted-foreground)" strokeWidth="1.5" markerEnd="url(#raffle-arrow-muted)"></path>
 <path d="M530 224 H612" fill="none" stroke="var(--signal)" strokeWidth="3.5" markerEnd="url(#raffle-arrow-teal)"></path>
 <text x="0" y="272" fill="var(--muted-foreground)" fontFamily="var(--font-source-sans), sans-serif" fontSize="12">Deleting the staged record decides the winner, so exactly one request inserts the sale.</text>
 </svg>
 </Diagram>
-<figcaption>The wait survives the change, but only for losers reading back a sale that already exists.</figcaption>
+<figcaption>Only one request can delete the staged record, so only one inserts the sale.</figcaption>
 </figure>
 
 </Story>
@@ -244,7 +252,7 @@ Each platform could enable the feature independently. I verified that the disabl
 </Result>
 
 <figure>
-  <Img src="/images/work/funraisin/intelligent-giving.png" alt="Funraisin donation settings with Intelligent Giving active and personalised amounts previewed on the donation form" width="2880" height="1620" loading="lazy" />
+  <Img src="/images/work/funraisin/intelligent-giving.png" alt="Funraisin donation settings with Intelligent Giving active and personalized amounts previewed on the donation form" width="2880" height="1620" loading="lazy" />
   <figcaption>Enabling Intelligent Giving replaces the manually configured handles with personalized defaults; switching it off restores the manual handles. In production, the data lake recalculates the recommendations daily; this preview verifies the configuration and rendering path.</figcaption>
 </figure>
 
@@ -260,7 +268,7 @@ A client syncing to Salesforce found donations staying attached to the wrong cam
 
 <Action>
 
-Moving a fundraiser's donations updated the team reference on those records but did not touch their last-updated timestamp. The Salesforce sync uses that timestamp to decide what has changed, so from its side nothing had. Finding it meant reasoning about how change detection worked, not reading a stack trace.
+Moving a fundraiser's donations updated the team reference on those records but did not touch their last-updated timestamp. The Salesforce sync uses that timestamp to decide what has changed, so from its side nothing had. With no error to follow, I found it by working through how the sync detects changes.
 
 </Action>
 
@@ -284,7 +292,7 @@ Worked 6 of the 8 tickets in the Third Party Event Management initiative, coveri
 
 <Contribution label="Payments and Stripe">
 
-Split payments stuck on a processing screen, incorrect tax on tickets bought from a dashboard, wallet buttons rendering regardless of platform settings, and a donation form returning a 500 on stale payment-intent references.
+Split payments stuck on a processing screen, incorrect tax on tickets bought from a dashboard, wallet buttons rendering regardless of platform settings, a donation form returning a 500 on stale payment-intent references, and mobile shop card payments that failed every time on sites using reCAPTCHA, because the mobile checkout submitted without generating a reCAPTCHA token; it now runs the same check as the desktop page.
 
 </Contribution>
 
@@ -310,23 +318,29 @@ Rolled the upsell across four page templates, including the settings, preview be
 
 ## What they wrote about me
 
-The Funraisin AU team named me their Legend of the Month for November 2025. From the announcement, quoted as written:
+The Funraisin team named me their Legend of the Month for November 2025. From the announcement, quoted as written:
 
 > Rizki's been performing well above expectations and actively demonstrates being better than yesterday, not just technically but in team culture and collaboration. He's proactive and challenges ideas constructively, making him a valuable voice in discussions.
 >
-> <cite>Funraisin pod team</cite>
+> <cite>Funraisin team</cite>
 
-The same announcement recorded that Funraisin's Head of Engineering highlighted my delivery on the regular-giving upsell and my pull-request review for the pod.
+The same announcement recorded that Funraisin's Head of Engineering singled out my delivery on the regular-giving upsell and my pull-request review for the pod.
+
+## Calls I argued for
+
+**GD instead of wkhtmltoimage.** I made the case for rendering images with PHP's GD extension instead of wkhtmltoimage, because GD is available on most client instances. GD was adopted.
+
+**Card updates through Stripe Payment Methods.** I had to convince the senior developer who handles most of the payment work that my payment change also needed to support updating a card through Stripe's Payment Methods. They agreed, and card updates went into the change.
 
 ## Technical decisions
 
 CodeIgniter and jQuery would not be my choice for a new product, but replacing them was not the assigned problem. Years of fundraising rules sit in the existing code, so a change starts by tracing the current behavior and keeping the established defaults working.
 
-I have added a lock only where I could show the existing code taking money it should not have taken. A lock in a request path adds overhead on every request, so I have kept it at the payment boundary rather than applying it more widely.
+I have added a lock only where I could show the existing code taking money it should not have taken, and kept it at the payment boundary; the matched-giving story above gives the trade-off.
 
 ## Two changes I got wrong
 
-**A PHP 8 function on PHP 7.4 sites.** While building guest personalisation tags for ticket QR codes, I added a change to `funraisin_helper` that relied on a function only available from PHP 8. Some client sites still run PHP 7.4, and the helper broke on them. The change was taken back out; I re-applied it on a fresh branch from develop in a form that runs on both versions, and checked it on PHP 7.4 and PHP 8.3 before opening the pull request. Checking a change against the oldest PHP version a client still runs is now part of preparing a pull request.
+**A PHP 8 function on PHP 7.4 sites.** While building guest personalization tags for ticket QR codes, I added a change to `funraisin_helper` that relied on a function only available from PHP 8. Some client sites still run PHP 7.4, and the helper broke on them. The change was taken back out; I re-applied it on a fresh branch from develop in a form that runs on both versions, and checked it on PHP 7.4 and PHP 8.3 before opening the pull request. Checking a change against the oldest PHP version a client still runs is now part of preparing a pull request.
 
 **A merge conflict I did not reread.** Another developer resolved a merge conflict on my branch, and I did not read the resolution closely. A bracket was left wrong, and test sites broke once they pulled the latest develop. It was caught before release. Since then I read every resolved conflict, mine or someone else's, before the branch moves on.
 

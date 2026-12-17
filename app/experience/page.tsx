@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ExperienceTimeline } from "@/components/shared/experience-timeline";
 import { SectionHeading } from "@/components/shared/section-heading";
-import { CopyEmailButton } from "@/components/shared/copy-email-button";
 import { capabilities } from "@/data/experience";
 import { profile } from "@/data/profile";
 import { pageCopy } from "@/data/page-copy";
@@ -20,25 +19,66 @@ export default function ExperiencePage() {
   return (
     <div>
       <section className="border-b border-border bg-card">
-        <div className="site-shell grid gap-10 py-16 sm:py-24 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="site-shell py-12 sm:py-16">
           <SectionHeading
             level="h1"
-            eyebrow={pageCopy.experience.eyebrow}
             title={pageCopy.experience.title}
             description={pageCopy.experience.description}
           />
-          <div className="self-start border-l-2 border-signal pl-6">
-            <p className="field-label text-signal">How I work</p>
-            <p className="mt-4 text-xl leading-8">
+          <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-x-6 gap-y-1 text-sm font-semibold">
+            {[
+              ["#experience", "Employment and assignments"],
+              ["#how-i-work", "How I work"],
+              ["#about", "About me"],
+            ].map(([href, label]) => (
+              <a key={href} href={href} className="inline-flex min-h-11 items-center text-signal underline decoration-1 underline-offset-4 hover:decoration-2">
+                {label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </section>
+
+      {/* Employment comes first: it is what most visitors to this page are looking for. */}
+      <section id="experience" className="site-shell py-12 sm:py-16">
+        <SectionHeading
+          title="Employment and client assignments"
+          description="SoftwareSeni assignments are nested under one employer. Direct freelance work is listed separately."
+        />
+        <div className="mt-8"><ExperienceTimeline /></div>
+      </section>
+
+      <section id="how-i-work" className="section-rule bg-card">
+        <div className="site-shell grid gap-10 py-12 sm:py-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
+          <div>
+            <h2 className="font-heading text-title font-semibold">How I work</h2>
+            <p className="mt-4 text-xl leading-relaxed text-foreground">
               I trace the current behavior before changing it, keep existing configuration working, and check the result in production after release.
             </p>
+            <div className="mt-6 max-w-[68ch] space-y-5 leading-relaxed text-body">
+              <p>{profile.positioning}</p>
+              <p>
+                Most of my work has been client assignments, so I have joined existing codebases cold more often than I have started new ones, and taken assigned work through planning, implementation, review, and release. On each assignment the first job is working out which constraints are fixed and which are open. The revenue rules at e-PNBP and the established fundraising defaults at Funraisin had to stay as they were. The token contract and the matched-giving calculation were the parts I could change.
+              </p>
+              <p>
+                My deepest production stack is PHP and Laravel, supported by Node.js and TypeScript for integration-heavy services. I also work across React, Vue, and server-rendered interfaces when a feature needs both backend and frontend changes.
+              </p>
+            </div>
+          </div>
+          <div className="grid self-start gap-px border border-border bg-border sm:grid-cols-2">
+            {capabilities.map(([label, value]) => (
+              <div key={label} className="bg-background p-5">
+                <h3 className="font-heading text-lg font-semibold">{label}</h3>
+                <p className="mt-2 leading-relaxed text-body">{value}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="site-shell py-16 sm:py-24">
-        <h2 className="field-label">About</h2>
-        <div className="mt-5 max-w-3xl space-y-5 text-lg leading-8 text-muted-foreground">
+      <section id="about" className="section-rule site-shell py-12 sm:py-16">
+        <h2 className="font-heading text-title font-semibold">About me</h2>
+        <div className="mt-5 max-w-[68ch] space-y-5 text-lg leading-relaxed text-body">
           <p>
             I care about clean code and good abstractions, but I would rather leave something understandable and appropriate to the codebase than add complexity to make it look clever.
           </p>
@@ -54,44 +94,13 @@ export default function ExperiencePage() {
         </div>
       </section>
 
-      <section className="site-shell grid gap-12 pb-16 sm:pb-24 lg:grid-cols-[0.72fr_1.28fr]">
-        <div>
-          <h2 className="field-label">Engineering profile</h2>
-          <div className="mt-5 space-y-5 text-lg leading-8 text-muted-foreground">
-            <p>{profile.positioning}</p>
-            <p>
-              Most of my work has been client assignments, so I have joined existing codebases cold more often than I have started new ones, and taken assigned work through planning, implementation, review, and release. On each assignment the first job is working out which constraints are fixed and which are open. The revenue rules at e-PNBP and the established fundraising defaults at Funraisin had to stay as they were. The token contract and the matched-giving calculation were the parts I could change.
-            </p>
-            <p>
-              My deepest production stack is PHP and Laravel, supported by Node.js and TypeScript for integration-heavy services. I also work across React, Vue, and server-rendered interfaces when a feature needs both backend and frontend changes.
-            </p>
-          </div>
-        </div>
-        <div className="grid self-start gap-px bg-border sm:grid-cols-2">
-          {capabilities.map(([label, value]) => (
-            <div key={label} className="bg-card p-6">
-              <p className="field-label">{label}</p>
-              <p className="mt-3 leading-7">{value}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="experience" className="section-rule scroll-mt-16 bg-card">
-        <div className="site-shell py-16 sm:py-24">
-          <SectionHeading
-            title="Employment and client assignments"
-            description="SoftwareSeni assignments are nested under one employer. Direct freelance work is listed separately."
-          />
-          <div className="mt-10"><ExperienceTimeline /></div>
-        </div>
-      </section>
-
-      <section className="site-shell flex flex-wrap items-center justify-between gap-6 py-14">
-        <h2 className="font-heading text-3xl font-semibold">Case studies for the assignments above</h2>
+      <section className="section-rule bg-card">
+        <div className="site-shell flex flex-wrap items-center justify-between gap-6 py-12">
+        <h2 className="font-heading text-title font-semibold">Case studies for the assignments above</h2>
         <div className="flex gap-3">
           <Button asChild><Link href="/work">View work</Link></Button>
-          <Button asChild variant="outline"><CopyEmailButton>Copy email</CopyEmailButton></Button>
+          <Button asChild variant="outline"><a href={`mailto:${profile.email}`}>Email me</a></Button>
+        </div>
         </div>
       </section>
     </div>

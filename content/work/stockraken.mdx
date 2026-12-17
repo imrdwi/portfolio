@@ -6,7 +6,7 @@ title: "Stockraken"
 
 Stockraken was a Laravel backend for inventory shared across warehouses, direct sales, Shopee stores, and point of sale. It tracked products by warehouse batch, handled stock movements and fulfillment, and exposed the APIs used by a separate Electron point-of-sale client.
 
-The Shopee integration had to map remote stores, products, variants, orders, and fulfillment states onto Stockraken's local records. Shopee access itself came through an existing private package; my work was in the application layer around that client. Broader marketplace support was discussed with the team, but the production work represented here centers on Shopee.
+The Shopee integration had to map remote stores, products, variants, orders, and fulfillment states onto Stockraken's local records. Shopee access itself came through an existing private package; my work was in the application layer around that client. Broader marketplace support was discussed with the team, but the production work on this page centers on Shopee.
 
 I worked on Stockraken while employed by Java Multi Mandiri from July 2019 to July 2021. This was early in my career. My scope grew across the Laravel marketplace APIs, inventory and reporting workflows, permissions, and parts of the separate Electron client.
 
@@ -75,7 +75,7 @@ A local product variant and a Shopee item were separate records, and Shopee prod
 
 I implemented the application workflow for connecting a local variant to a Shopee store, item, and optional variation. The endpoint validated the local records and checked the remote item before storing the mapping. Product responses then exposed Shopee stock and Stockraken stock together.
 
-Local stock changes pushed the current variant stock to each valid linked Shopee store. The synchronization job supported background execution, but this flow invoked it inline during the request rather than through a background worker. A provider error therefore surfaced to the caller. I also added an authenticated manual synchronization endpoint that returned Shopee's error message when an operator-triggered correction failed.
+Local stock changes pushed the current variant stock to each valid linked Shopee store. The synchronization job could run in the background, but this flow ran it inline during the request, so a provider error surfaced to the caller. I also added an authenticated manual synchronization endpoint that returned Shopee's error message when an operator-triggered correction failed.
 
 </Action>
 

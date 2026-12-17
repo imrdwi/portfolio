@@ -20,7 +20,7 @@ export const ogCards = {
   home: (): OgCardContent => ({
     eyebrow: pageCopy.home.eyebrow,
     title: pageCopy.home.ogTitle,
-    chips: ["PHP / Laravel", "Node.js / TypeScript", "Backend-first, full-stack capable"],
+    chips: ["PHP / Laravel", "Node.js / TypeScript", "React / Next.js"],
     note: pageCopy.home.ogNote,
     alt: pageCopy.home.ogAlt,
   }),
@@ -72,7 +72,7 @@ export function ogCardForProject(slug: string): OgCardContent | null {
   if (!project) return null;
 
   return {
-    eyebrow: `Backend case study / ${project.title}`,
+    eyebrow: `Case study / ${project.title}`,
     title: project.ogTitle,
     chips: project.stack.slice(0, project.ogEvidence ? 4 : 6),
     note: project.ogEvidence ?? `${project.type} / ${project.period}`,

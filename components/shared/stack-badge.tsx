@@ -8,7 +8,7 @@ interface StackBadgeProps {
 export function StackBadge({ children, variant = "default" }: StackBadgeProps) {
   return (
     <span
-      className={`inline-flex border px-2 py-1 font-mono text-[0.68rem] font-medium leading-none ${
+      className={`inline-flex border px-2 py-1 font-mono text-xs font-medium leading-none ${
         variant === "accent"
           ? "border-signal text-signal"
           : "border-border text-muted-foreground"

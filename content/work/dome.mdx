@@ -1,0 +1,201 @@
+---
+title: "dome"
+---
+
+## System context
+
+dome (DOmain ManagEment, a stretch, I know) runs everything public on odin, my home server. Every public hostname goes through one Cloudflare Tunnel to one edge Caddy, and dome owns that edge: its routes, the DNS records behind them, the containers they point at, and the deploys that replace those containers. It also lets members of the Orang Tua Discord server claim a name like `name.ortu.dev` with a bot command, and either point it at a Vercel project, have odin serve a static repo, or have odin build and run their app.
+
+I prototyped it on a VPS in 2024 and rebuilt it for odin in 2026. It runs ortu.dev and the OOTB warehouse sale storefront, which deploy through it on every push, and a shop I am building for a client. Its deploy notices go to the moderators' channel through the ortu.dev bot.
+
+<figure>
+  <Img src="/images/work/dome/overview.png" alt="The dome overview: a memory map of every app on odin, RAM, swap and load over 24 hours, traffic per hostname, and the path from Cloudflare through the tunnel and edge to the apps" width="2880" height="1620" loading="lazy" />
+  <figcaption>The overview. Names of my home services are blurred.</figcaption>
+</figure>
+
+dome needs root-equivalent power (the Docker socket, a Cloudflare token, the edge's admin API), yet it takes requests that start as untrusted Discord input and untrusted member code. Most of the design follows from that. The dashboard itself is reachable only over Tailscale, except the one GitHub webhook route.
+
+## My scope
+
+<Scope>
+
+<Owned>
+
+- The design, written up per phase, from the read-only edge dashboard through hosted member apps and auto-deploy.
+- A NestJS API with SQLite, a Next.js dashboard, a socket-holding runner in plain `node:http`, and zod schemas shared between them, in a pnpm and Turborepo monorepo.
+- The edge: routes as database rows rendered into Caddy config, with history, rollback, and drift detection.
+- The member sandbox, the members network, and its firewall.
+- The deploy pipeline for my own projects, and dome's own deploy and rollback script.
+
+</Owned>
+
+</Scope>
+
+## Key engineering work
+
+<Story capability="Isolation" title="One small service holds the Docker socket">
+
+<Problem>
+
+The first design gave the dashboard the Docker socket, which is root on the host. The dashboard also renders pages, takes the bot's requests, and parses webhooks: a lot of surface to put next to root.
+
+</Problem>
+
+<Action>
+
+I moved every Docker write into a separate runner, written in plain `node:http` with no framework. The API is its only caller, with a bearer token; with the token unset, the runner refuses everything. It can create, start, stop, and remove member containers and prune member images, and nothing else. Every container gets the same hard-coded sandbox: 256 MB of memory, half a CPU, 256 processes, no capabilities, a read-only root filesystem, `no-new-privileges`, and a port on `127.0.0.1` between 4100 and 4999. The runner refuses any name, port, image, extra field, or container that is not a member's before it touches Docker. The Apps page reads Docker through a separate read-only proxy.
+
+</Action>
+
+<Result>
+
+The API, the dashboard, and the bot hold no Docker write access. The runner's own build state is kept in a volume mounted only into the runner, and the runner refuses to start if that config could load plugins or switch Docker contexts, because whoever writes it could run code next to the socket.
+
+</Result>
+
+<Tradeoff>
+
+Pinning every app to a loopback port means dome has to track ports and clashes between projects. It also means any process on odin can reach an app directly and skip the edge's blocks, so a process on the host has to be treated as trusted, and no app may publish on `0.0.0.0`.
+
+</Tradeoff>
+
+</Story>
+
+<Story capability="Networking" title="Member apps reach the internet, and nothing private">
+
+<Problem>
+
+A member's app needs the internet to install packages and call APIs. It must not reach my LAN, Tailscale, cloud metadata addresses, other Docker networks, or other members' containers. Docker's own `DOCKER-USER` chain was not enough on its own: `tailscaled` puts its rules at the top of `FORWARD` and `INPUT` every time it starts, and its forward rule accepts anything bound for Tailscale before `DOCKER-USER` is ever consulted.
+
+</Problem>
+
+<Action>
+
+Member containers run on their own network, with inter-container traffic and IPv6 off. A script installs drop rules for every private range (one rule each for 10/8, 172.16/12, 192.168/16, 100.64/10, and 169.254/16) at the top of the mangle table, which neither Docker nor `tailscaled` touches, with a second copy in `DOCKER-USER` that sees the address after Docker's NAT. Replies on connections made to the container still pass. A systemd unit re-applies the rules after Docker starts, and an optional drop-in puts them back on top after every `tailscaled` restart. The runner refuses to start any container until the network exists with the right settings.
+
+</Action>
+
+<Result>
+
+A member container reaches the internet but no private address, `INVALID` and untracked packets included. The script's `check` mode exits non-zero unless the network and all three chains are exactly right, so drift is detectable rather than silent.
+
+</Result>
+
+<Tradeoff>
+
+Image builds resolve `FROM` lines through the host's DNS, so a LAN resolver gets blocked too. That has to be decided per host: either point Docker at a public resolver, which costs owner containers their LAN-only names, or add one narrow exception for the resolver on port 53.
+
+</Tradeoff>
+
+</Story>
+
+<Story capability="Configuration safety" title="One edge whose config cannot quietly drift">
+
+<Problem>
+
+Before dome, each public app was its own Cloudflare Tunnel route: routes lived in Cloudflare's state, every change was an API call, and there was nowhere common for maintenance pages, redirects, blocks, or one access log. Moving everything behind one edge Caddy fixed that, but made the edge a single point of failure for every public site.
+
+</Problem>
+
+<Action>
+
+Routes are SQLite rows. One reconcile function renders them into Caddy config and loads it through Caddy's admin API, which checks the whole config before switching, so a bad route is rejected and the old config keeps serving. Every apply is a new version, and any version can be rolled back to. On first start dome imports the live edge config as version 1 and refuses to apply anything until that import succeeds. If the live edge ever differs from dome's latest version, a drift banner appears and every apply is refused, automatic blocking included, until I choose to re-apply dome's version (typing `reapply` after reading what it removes) or import the live one.
+
+</Action>
+
+<Result>
+
+The tunnel's config is one catch-all rule and is not edited again; adding a site is a DNS record and a route. Maintenance pages, redirects, scanner blocks, and the access log apply to every site without app changes. If dome itself is down, the manual fallback is documented: reload a bootstrap Caddyfile, and dome shows drift when it comes back instead of overwriting it.
+
+<figure>
+  <Img src="/images/work/dome/routes.png" alt="The Routes page: each public hostname with its path, target port and container, owner, live health check, DNS and tunnel status, and the version of dome's config in force" width="2880" height="1620" loading="lazy" />
+  <figcaption>Routes as dome stores them. The footer names the config version the edge is running.</figcaption>
+</figure>
+
+</Result>
+
+</Story>
+
+<Story capability="Deploy safety" title="A deploy that can undo itself">
+
+<Problem>
+
+dome deploys my other projects, but something has to deploy dome. I decided against dome deploying itself: it would recreate its own runner mid-deploy, every push would need review because the stack runs on the host network next to the socket, and a broken dome could not report its own failure.
+
+</Problem>
+
+<Action>
+
+I wrote a deploy script instead. It refuses a checkout that is not on main or has local changes, and does nothing when there are no new commits. Otherwise it backs up the database (keeping the newest five), tags the running images as the previous version, fast-forwards, rebuilds, and waits up to four minutes for every service to be healthy. `--rollback` goes back once: the previous commit and the previous images, started without a build. It restores the database backup only when the deploy ran a migration, and keeps the newer database as its own backup. Deploy outcomes are recorded as events, and the ortu.dev bot posts them to the moderators' channel, waiting until dome is back if it is down.
+
+</Action>
+
+<Result>
+
+I tested the script against a throwaway compose project for each path: nothing new, a deploy, a forced rebuild, an unhealthy deploy, and a rollback with and without a database restore.
+
+</Result>
+
+<Tradeoff>
+
+A rollback that restores the database drops whatever was written since the deploy. The newer database is kept, but merging it back is manual.
+
+</Tradeoff>
+
+</Story>
+
+## Other contributions
+
+<Contributions>
+
+<Contribution label="Project deploys">
+
+A push to ortu.dev or the OOTB storefront deploys it. dome checks the compose file first and holds a push it refuses for review, putting the checkout back on the commit it was on. Of 45 pushes from 5 to 12 December, 43 went live, one failed to start and was reported, and one was held for review and went live once I had reviewed it.
+
+</Contribution>
+
+<Contribution label="Scanner blocking">
+
+Three probes for paths like `.env`, `.git`, or `wp-` within 10 minutes block an address at the edge for 30 days. Loopback, private and Tailscale ranges, and any IPv6 /64 covering an exempt address are never blocked, and blocking backs off while the edge refuses changes.
+
+</Contribution>
+
+<Contribution label="Who can write">
+
+Only named Tailscale devices can change anything; everyone else, the LAN included, is read-only. The client address comes from `X-Forwarded-For` only when the request arrives from a configured trusted proxy, so the header cannot be spoofed from outside.
+
+</Contribution>
+
+<Contribution label="Credentials">
+
+The Cloudflare token is read only by the API and never appears in logs, HTML, API responses, audit rows, or error text. The browser reaches the API through the dashboard with a server-only token, and the bot's token works only on the internal routes, which refuse anything that came through the proxy.
+
+</Contribution>
+
+<Contribution label="Claims from Discord">
+
+The bot stays unprivileged: `/claim`, `/release`, `/redeploy`, and `/mine` are calls to dome's internal API. Members never write config; dome renders it from validated rows.
+
+</Contribution>
+
+</Contributions>
+
+<figure>
+  <Img src="/images/work/dome/traffic.png" alt="The Traffic page: scanners seen in the last 24 hours with the paths they probed, and the 11 addresses blocked automatically with their reasons and expiry dates" width="2880" height="1620" loading="lazy" />
+  <figcaption>Scanners and automatic blocks. Visitor addresses are blurred.</figcaption>
+</figure>
+
+<figure>
+  <Img src="/images/work/dome/activity.png" alt="The Activity log: deploys pushed from GitHub, member syncs from the Discord bot, and automatic blocks, each with a result" width="2880" height="1620" loading="lazy" />
+  <figcaption>Every change and who made it: GitHub pushes, the Discord bot, and dome itself.</figcaption>
+</figure>
+
+## Technical decisions
+
+Dokploy or Coolify could have been the deploy engine. On a box with about 11 GB of usable memory they would add 0.5 to 1 GB of memory, and they bring their own proxy and domain model, while the Discord flow and the Cloudflare views would still have to be built.
+
+The public edge is a separate Caddy from the one that serves my home services, so a mistake in a public site's config cannot break them, and the reverse.
+
+The bot does not hold Docker or Cloudflare credentials, because it reads untrusted Discord input all day.
+
+The repository is private.

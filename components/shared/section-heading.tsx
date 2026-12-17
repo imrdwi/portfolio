@@ -13,11 +13,13 @@ export function SectionHeading({ eyebrow, title, description, level = "h2" }: Se
   return (
     <div className="max-w-4xl">
       {eyebrow ? <p className="technical-label">{eyebrow}</p> : null}
-      <Heading className="mt-3 text-4xl font-semibold leading-[0.98] tracking-[-0.035em] sm:text-5xl lg:text-6xl">
+      <Heading
+        className={`font-heading font-semibold ${level === "h1" ? "text-display" : "text-title"}${eyebrow ? " mt-3" : ""}`}
+      >
         {title}
       </Heading>
       {description ? (
-        <p className="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">{description}</p>
+        <p className="mt-4 max-w-3xl text-lg leading-relaxed text-body">{description}</p>
       ) : null}
     </div>
   );

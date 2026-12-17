@@ -45,18 +45,18 @@ export function FullStory({ meta, children }: { meta: string; children: ReactNod
   }, []);
 
   return (
-    <details ref={ref} className="group pb-4">
-      <summary className="site-shell block cursor-pointer list-none hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal [&::-webkit-details-marker]:hidden">
+    <details ref={ref} className="group">
+      <summary className="block cursor-pointer list-none hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal [&::-webkit-details-marker]:hidden">
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-border py-5">
           <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-signal transition-transform group-open:rotate-90" />
-          <span className="font-heading text-2xl font-semibold">
+          <span className="font-heading text-heading font-semibold">
             <span className="group-open:hidden">Read the full case study</span>
             <span className="hidden group-open:inline">Full case study</span>
           </span>
           <span className="text-sm text-muted-foreground sm:ml-auto">{meta}</span>
         </span>
       </summary>
-      <div className="pt-12 sm:pt-16">{children}</div>
+      <div className="pt-10">{children}</div>
     </details>
   );
 }

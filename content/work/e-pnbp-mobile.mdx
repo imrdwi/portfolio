@@ -86,7 +86,7 @@ I also corrected mobile status payloads to include the payment, penalty, documen
 
 <Result>
 
-One mobile API surface represented both telecommunications and postal workflows while keeping their different calculations explicit. The Flutter client used the same billing-category distinction to render the corresponding labels, statuses, and detail views. I opened the same operator's postal records in the mobile client and in the web application and compared the figures; they matched. That put the postal mappings against the calculations already in production, not only against the code I had written.
+One mobile API surface represented both telecommunications and postal workflows while keeping their different calculations explicit. The Flutter client used the same billing-category distinction to render the corresponding labels, statuses, and detail views. I opened the same operator's postal records in the mobile client and in the web application and compared the figures; they matched. That checked the postal mappings against the calculations already in production.
 
 </Result>
 
@@ -121,6 +121,6 @@ Newer clients received independently revocable device tokens, while clients stil
 
 ## Technical decisions
 
-Domain calculations remained in Laravel. Flutter consumed API representations of balances, penalties, agreement state, correspondence access, and formatted values from the API, and none of those rules lived on the device. That kept the mobile application focused on staff access and presentation, although it also made the client sensitive to exact response keys and status labels.
+Domain calculations remained in Laravel. Flutter consumed API representations of balances, penalties, agreement state, correspondence access, and formatted values, and none of those rules lived on the device. That kept the mobile application focused on staff access and presentation, although it also made the client sensitive to exact response keys and status labels.
 
 The app persisted authentication and profile data, not an offline copy of the e-PNBP domain. It depended on the API for current workflow state and used explicit expired-session, access-denied, and web-handoff behavior when a mobile action could not continue.

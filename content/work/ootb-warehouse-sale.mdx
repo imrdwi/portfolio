@@ -1,0 +1,190 @@
+---
+title: "OOTB Warehouse Sale Storefront"
+---
+
+## System context
+
+Out of the Boox is a yearly warehouse sale of Mizan Group books in Yogyakarta. This is my own jastip (personal-shopper) storefront for the 2026 sale, independent of Mizan, which runs from 26 November to 27 December: customers pick books online, and we buy them at the warehouse on their behalf. I designed, built, and run it. This is the 2026 rewrite; a first version ran the 2025 sale. It is live at [ootb26.ortu.dev](https://ootb26.ortu.dev).
+
+<figure>
+  <Img src="/images/work/ootb/storefront.jpg" alt="The OOTB26 Jastip storefront: a watercolor hero with the sale dates and a no-payment-at-order note, and shortcuts to children's books, animal books and the full catalog" width="2880" height="1620" loading="lazy" />
+  <figcaption>The storefront after its redesign. The sale dates and "no payment when you order" sit on the first screen.</figcaption>
+</figure>
+
+Nobody knows what will be in stock until we are on the floor, so customers order before anything is bought and nobody pays up front. Afterwards the admins enter how many copies of each book they actually got, and the site decides who gets them: first come, first served, with partial fills. The admins then contact each customer on WhatsApp with the result.
+
+The catalog lives in a public Google Sheet: 31 tabs and about 8,500 books when I designed the site, with prices written as text ("Rp 26.700") or as bundle deals ("6 FOR 50K"). Customers mostly arrive on a phone.
+
+## My scope
+
+<Scope>
+
+<Owned>
+
+- The design: a Next.js storefront and a NestJS API on Postgres, split on purpose so the API can be hardened on its own.
+- The Google Sheet sync, fuzzy search, cart, bundle rules, ordering, and sign-in.
+- First-come allocation, its locking, and the written proofs and property tests behind it.
+- The admin tools: demand rounds, receipts, results per order with prefilled WhatsApp messages, stock and rack locations, and closing orders with shipping cost and tracking number.
+- Hosting on my own server, behind the Cloudflare Tunnel and the edge that dome manages.
+
+</Owned>
+
+</Scope>
+
+## Key engineering work
+
+<Story capability="Concurrency" title="Handing out copies nobody has bought yet">
+
+<Problem>
+
+Allocation changes whenever any of its inputs change: an admin records copies, a customer cancels, an admin releases an item for someone who never replied, or a new order arrives for a book that still has spare copies. Two of those landing at once must not both read the same queue and hand out the same copy twice, and an admin must be able to explain every result.
+
+</Problem>
+
+<Action>
+
+Allocation is a pure function of two inputs: the receipts for a book and that book's queue of order items, oldest first. Each item gets what is left, up to what it asked for, and is marked allocated, partial, or unavailable. Every write that touches a book's queue re-runs it inside the same transaction, under a Postgres advisory lock for that event and book, so the queue it reads always includes whatever the previous lock holder committed.
+
+</Action>
+
+<Result>
+
+Re-running allocation is always safe, so a restock, a correction, or a release is a re-run rather than a special case. The function has unit tests for partial fills, nothing allocated before the first receipt, restocks, downward corrections, and ties on order time.
+
+</Result>
+
+</Story>
+
+<Story capability="Correctness" title="Proving the allocation rules instead of only testing them">
+
+<Problem>
+
+Customers are told "first come, first served", and the admins act on the results by WhatsApp. If allocation ever handed out more copies than were bought, skipped someone who ordered earlier, or gave a different answer on a second run, nobody would notice until a customer did.
+
+</Problem>
+
+<Action>
+
+I wrote down nine rules the allocation function must satisfy, among them: never hand out more than was received, leave no copy unused while someone is short, give nobody a copy after someone earlier is short, give the same result whatever order the input arrives in, and never give anyone less when there is more stock. I proved each one on paper. Then I checked them by machine: every queue of up to 4 items with quantities 1 to 3, tied order times, stock from -1 to 8 and every count time, which is 369,050 cases, plus fast-check on queues of up to 30 items. To check that the tests can actually fail, I planted three bugs (no clamp on negative stock, `<` for `<=` on the count time, and no tie-break on id), and each one fails them.
+
+A second property test runs random sequences of API calls against a real database and checks the stored data after every step.
+
+</Action>
+
+<Result>
+
+The random API sequences found two real bugs. A receipt correction had no floor: shrunk by fast-check to "order 1 copy, count 1, close the order, count -1", it left an order shipping a copy the count said did not exist. Corrections that would go below the copies closed orders hold, or below zero, are now refused. Separately, two "new event" requests sent at once both succeeded and left two active events, found on the 2nd of 10 concurrent tries; a partial unique index and a lock now allow only one.
+
+</Result>
+
+<Tradeoff>
+
+The rules for the function itself are proved; the rules for the stored data are only tested.
+
+</Tradeoff>
+
+</Story>
+
+<Story capability="Concurrency" title="A deadlock between cancels and receipts">
+
+<Problem>
+
+Allocation took the book lock first and then locked the queue rows. Cancelling an item updated its row first and then re-ran allocation for that book. A cancel and a receipt for the same book at the same moment could each hold what the other needed.
+
+</Problem>
+
+<Action>
+
+I made the lock order a rule: anything that changes order items takes the locks for every book it touches before touching any row, sorted so every caller takes them in the same order. The locks are re-entrant within a transaction, so allocation taking its lock again costs nothing.
+
+</Action>
+
+<Result>
+
+An end-to-end test sends receipts, releases, and account disables at the same two books at once, over eight rounds against a real Postgres database, and requires that none of them fails with a server error.
+
+</Result>
+
+</Story>
+
+<Story capability="Data synchronization" title="A spreadsheet as the source of truth">
+
+<Problem>
+
+Keeping the catalog in the sheet means the admins keep using a tool they already know. But the sheet is slow to export, its tabs change, and its prices are free text. The shop must never go down because Google Sheets is slow or a tab is half-edited.
+
+</Problem>
+
+<Action>
+
+The sync finds the tabs from the sheet's public page, falling back to a configured list if that finds none, and fetches every tab as CSV before writing anything; one failure aborts the run and keeps the existing data. A tab that answers with HTML instead of CSV counts as a failure. Prices and bundle deals are parsed into numbers, and the write runs under an advisory lock so two syncs never overlap. Books missing from the sheet are deactivated, never deleted, and order items keep their own copy of the title and price.
+
+</Action>
+
+<Result>
+
+The shop reads only from Postgres, every 30 minutes the sync either replaces the catalog completely or leaves it alone, and order history stays correct when the sheet changes.
+
+</Result>
+
+<figure>
+  <Img src="/images/work/ootb/search.jpg" alt="The catalog searched for hewan (animal): price-tier and discount filters, a collapsed list of 22 bundle deals, and the first matching book covers" width="2880" height="1620" loading="lazy" />
+  <figcaption>The catalog the sync feeds: price tiers, discounts, and bundle deals parsed from the sheet's free-text prices.</figcaption>
+</figure>
+
+</Story>
+
+## Other contributions
+
+<Contributions>
+
+<Contribution label="Search">
+
+Titles are normalized the same way at sync time and at query time (accents and punctuation removed), then matched by substring or by Postgres trigram similarity, with exact matches ranked first. Moving the search onto the trigram index took it from about 50 ms to 1 to 3 ms.
+
+</Contribution>
+
+<Contribution label="Bundle deals">
+
+Bundle sections ("6 books for 50k") can mix titles. Checkout is blocked until each bundle is complete and says how many more books it needs, and totals price whole bundles.
+
+</Contribution>
+
+<Contribution label="Access control">
+
+Every customer request takes the customer from the session, never from the request, and an order belonging to someone else returns 404. Failed sign-ins are counted in a single statement, so parallel guesses cannot share a count, and repeated failures lock the account for a while.
+
+</Contribution>
+
+<Contribution label="Hosting">
+
+Requests reach the web and API containers only through the Cloudflare Tunnel and the edge Caddy that [dome](/work/dome) manages, and every push deploys through dome. Rate limits use the client IP Cloudflare sends, and write requests from any other origin are rejected.
+
+</Contribution>
+
+<Contribution label="Sale-day tools">
+
+Admins mark books sold out, which blocks new orders for them; record rack locations per book; start a new demand round on a restock; close an order with shipping cost, method, and tracking number; and export the demand table as a CSV shopping list.
+
+</Contribution>
+
+<Contribution label="Admin performance">
+
+A receipt now totals only its own book's demand instead of the whole event's, which took it from 23.7 ms to 7.7 ms, and the results page draws 50 orders at a time so ticking "Contacted" no longer freezes it.
+
+</Contribution>
+
+</Contributions>
+
+<figure>
+  <Img src="/images/work/ootb/bundle.png" alt="The catalog filtered to the 6 books for 50k bundle, with every bundle size listed as a filter" width="2880" height="1620" loading="lazy" />
+  <figcaption>One of the bundle sections. Each "N books for X" deal in the sheet becomes its own filter.</figcaption>
+</figure>
+
+## Technical decisions
+
+A Next.js front end calling a separate NestJS API is more than a sale-season shop strictly needs. I chose it so the API could be locked down on its own, and because I wanted the site to double as a portfolio piece. The cost is two services to deploy and an internal key so server-side page renders are not rate-limited as one visitor.
+
+I chose Postgres over SQLite for trigram search and advisory locks, both of which the site relies on.
+
+The sale ends on 27 December 2026; I will add how the site held up once it is over.
