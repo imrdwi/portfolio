@@ -1,0 +1,70 @@
+# CI for the portfolio: lint, typecheck, the production build, and the Playwright smoke suite against `next start`.
+# Runs on pull requests and pushes to main. Locally the same checks are `npm run lint`, `npx tsc --noEmit`,
+# `npm run build` and `PLAYWRIGHT_PRODUCTION=1 npm run test:smoke`.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      # next build writes the route types that tsc needs (LayoutProps, PageProps), so typecheck after it.
+      - name: Restore the Next build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ hashFiles('package-lock.json') }}-${{ hashFiles('app/**', 'components/**', 'content/**', 'data/**', 'lib/**') }}
+          restore-keys: next-${{ hashFiles('package-lock.json') }}-
+
+      - run: npm run build
+
+      - run: npx tsc --noEmit
+
+      # Keyed by the lockfile, which pins the Playwright version and so the browser build it needs.
+      - name: Restore the Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('package-lock.json') }}
+
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - run: npm run test:smoke
+        env:
+          PLAYWRIGHT_PRODUCTION: "1"
+
+      - name: Upload the Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
