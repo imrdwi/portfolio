@@ -88,35 +88,35 @@ Clients reported that Agentbox listings were not reaching the platform and that 
 
 <Action>
 
-I traced individual accounts through the GraphQL playground and found adapters registered with an empty webhook signature. With no signature the payload could not be validated, so it was dropped without a trace. Refreshing it fixed each affected client, but only the symptom. The signature was retrieved only during webhook registration, so a failed fetch left the completed registration holding a blank value with no later recovery attempt. I then added a self-healing check during normal adapter runs: when the locally stored signature is empty, retrieve it again so the adapter can recover on a later synchronization. Separately, when the provider deprecated its old signature scheme, I implemented validation against the new method.
+I traced individual accounts through the GraphQL playground and found adapters registered with an empty webhook signature. With no signature the payload could not be validated, so it was dropped without a trace. Refreshing it fixed each affected client, but only the symptom. The signature was retrieved only during webhook registration, so a failed fetch left the completed registration holding a blank value with no later recovery attempt. We shipped a re-fetch of an empty signature on adapter runs and incoming webhooks, and I later added an Agentbox webhook health check that verifies the subscription and its signature and repairs an invalid one.
 
 </Action>
 
 <Result>
 
-Refreshing the signatures restored processing for the affected accounts. With the self-healing check shipped, an adapter left with an empty signature retrieves it again on a later run and recovers on its own, and webhooks are validated against the provider's new signature method.
+Refreshing the signatures restored processing for the affected accounts. With the re-fetch in place, an adapter left with an empty signature retrieves it again on a later run, and the health check catches a missing or invalid signature without waiting for a client to report it.
 
 </Result>
 
 </Story>
 
-<Story capability="Concurrency" title="Two jobs processing the same listing's images">
+<Story capability="Concurrency" title="Every Reapit webhook on an account waited for one lock">
 
 <Problem>
 
-Listing images were intermittently wrong or missing. Two jobs could process images for the same listing concurrently: both would look the listing up and create it if missing (Laravel's `firstOrCreate`, which checks and inserts as two separate steps), and both would write.
+Reapit sends a webhook for each changed entity on an account: a property, its images, a tenancy. Every resulting `ProcessWebhook` job for an adapter took the same `WithoutOverlapping` lock, so one account's webhooks ran one at a time. A job that found the lock taken went back on the queue after 3 seconds and was abandoned after 3 hours, so on a busy account a change could wait behind unrelated ones until it ran out of retries.
 
 </Problem>
 
 <Action>
 
-I led the concurrency fix across the image-processing path. The design combined an atomic application lock, verification that expected images still existed, retry behavior when they did not, and pessimistic row locks around listing and image queries.
+I added logging before and after each `ProcessWebhook` dispatch, with the job id and payload, to see where jobs were waiting. I then extended the retry window to 12 hours, raised the release delay to 300 seconds, and added the Reapit entity id to the lock key. Webhooks for different entities now run in parallel, while two webhooks for the same entity still run one after the other.
 
 </Action>
 
 <Result>
 
-Duplicate concurrent processing of the same listing stopped. I added logging inside the job-overlap middleware recording each lock acquisition and each contention, then read those logs after release to confirm the race had actually stopped rather than merely become rarer.
+A change to one listing no longer waits behind every other change on the same account, and two updates to the same listing still never run at the same time.
 
 </Result>
 
@@ -134,7 +134,7 @@ Large syncs exposed it. Every listing image became a job on the Attachment servi
 
 <Action>
 
-I led much of the planning and implemented the application-side flow around an existing Cloudflare Worker. The Attachment service authorizes an upload, the Worker returns a signed R2 URL, and the client uploads directly while our services retain metadata. I wired the path into GraphQL, added upload verification and chunked cleanup of expired URLs, and added deployment jobs for development, staging, Australian production, and UK production.
+I led much of the planning and built a new file worker on the pattern of the existing Cloudflare image worker. The Attachment service authorizes an upload, the worker returns a signed R2 URL, and the client uploads directly while our services retain metadata. I wired the path into GraphQL, added upload verification and chunked cleanup of expired URLs, and added deployment jobs for development, staging, Australian production, and UK production.
 
 </Action>
 
@@ -234,7 +234,7 @@ I helped plan the geocode cleanup and removed an unused path that looked up G-NA
 
 <Contribution label="Support self-service">
 
-Fixed the admin interface so non-developers could troubleshoot data issues, and let users force a listing sync themselves, which had previously needed a ticket for an engineer.
+Fixed the admin interface so non-developers could troubleshoot data issues, and let users force a listing sync themselves, which had previously needed a ticket for an engineer. I added the `adapterRun` GraphQL mutation that runs an adapter's sync on request, later extended to tenancies, and the frontend control that calls it.
 
 </Contribution>
 
@@ -294,6 +294,6 @@ GraphQL gave all eight downstream products one interface over the shared model, 
 
 ## What the failures had in common
 
-None of the failures above raised an error. An empty webhook signature, a lookup nobody read, and two jobs writing the same listing all looked healthy from the outside, and each was traced from a client-reported symptom back through an adapter. That is why the health checks log their failed attempts as well as retrying, and why I read the lock-contention logs after the image-concurrency release.
+None of the failures above raised an error. An empty webhook signature, a lookup nobody read, and webhooks waiting on one lock all looked healthy from the outside, and each was traced from a client-reported symptom back through an adapter. That is why the health checks log their failed attempts as well as retrying.
 
 The product is at [leadplus.com.au](https://leadplus.com.au/) and the application is login-gated; source, tenant data, and dashboards are Reapit's.

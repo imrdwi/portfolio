@@ -77,7 +77,7 @@ Member containers run on their own network, with inter-container traffic and IPv
 
 <Result>
 
-A member container reaches the internet but no private address, `INVALID` and untracked packets included. The script's `check` mode exits non-zero unless the network and all three chains are exactly right, so drift is detectable rather than silent.
+A member container reaches the internet but no private address, `INVALID` and untracked packets included. The script's `check` mode exits non-zero unless the network and all three chains are exactly right, so a rule that has drifted shows up as a failed check.
 
 </Result>
 
@@ -89,7 +89,7 @@ Image builds resolve `FROM` lines through the host's DNS, so a LAN resolver gets
 
 </Story>
 
-<Story capability="Configuration safety" title="One edge whose config cannot quietly drift">
+<Story capability="Configuration safety" title="One edge whose config cannot drift unnoticed">
 
 <Problem>
 

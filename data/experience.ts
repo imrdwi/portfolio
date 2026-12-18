@@ -35,7 +35,7 @@ export const experiences: Experience[] = [
         period: "Jun 2025 - Present",
         functionalScope: "Full-stack Engineer",
         summary:
-          "Protected the matched-giving and raffle payment paths with MySQL named locks, transactions, and row-level locking; in a replay of 21 concurrent webhook requests, raffle sale records went from 21 to 1. Worked most of the tickets on two initiatives, Third Party Event Management and Designated Giving, did code review for the pod, and was named Legend of the Month by the Funraisin team for November 2025.",
+          "Protected the matched-giving and raffle payment paths with MySQL named locks and an atomic claim on the raffle sale record; in a replay of 21 concurrent webhook requests, raffle sale records went from 21 to 1. Planned Designated Giving and built most of its first version, wrote the progress share image renderer, delivered 6 of the 8 Third Party Event Management tickets, did code review for the pod, and was named Legend of the Month by the Funraisin team for November 2025.",
         slug: "funraisin",
       },
       {
@@ -43,7 +43,7 @@ export const experiences: Experience[] = [
         period: "Oct 2022 - May 2025",
         functionalScope: "Backend Engineer",
         summary:
-          "Worked across the Accounts, Attachment, Events, and Realty microservices: provider-specific throttling, webhook recovery, identity resolution, direct-to-R2 uploads, PHPUnit tests, and the Laravel 8 to 10 and PHP 7.4 to 8.1 upgrades.",
+          "Led solution planning for Realty+ and the Attachment Service, and worked across the Accounts, Attachment, Events, and Realty microservices on provider-specific throttling, webhook recovery, identity resolution, direct-to-R2 uploads, and PHPUnit tests. Helped plan the Laravel 8 to 10 and PHP 7.4 to 8.1 upgrades and carried out the Realty+ upgrade.",
         slug: "leadplus",
       },
       {
@@ -126,7 +126,7 @@ export const experiences: Experience[] = [
     relationship: "Freelance",
     functionalScope: "Full-stack Engineer",
     summary:
-      "Concurrent freelance work alongside SoftwareSeni employment. Connected verified Midtrans payments to enrollment and invoicing, and integrated application-side SSO and CoursePlayer provisioning across the Vue V0 and Laravel-rendered V1 applications.",
+      "Concurrent freelance work alongside SoftwareSeni employment. Moved the public site from Vue to Laravel-rendered pages, connected verified Midtrans payments to enrollment and invoicing, provisioned accounts into CoursePlayer, and added the institution's SSO to all three applications in October 2023.",
   },
   {
     organization: "UPS maintenance reporting (private client)",
@@ -143,7 +143,7 @@ export const experiences: Experience[] = [
     relationship: "Employment",
     functionalScope: "Software Engineer",
     summary:
-      "Built Shopee marketplace workflows alongside invoice and payment features, and contributed across the ERP, CRM, reporting, order, and permission workflows.",
+      "Built Shopee marketplace workflows alongside invoice and payment features, and contributed across the ERP, CRM, reporting, order, and permission workflows and the move to Odoo.",
     assignments: [
       {
         name: "Stockraken",
@@ -156,7 +156,7 @@ export const experiences: Experience[] = [
         name: "ES3-KULA",
         period: "Jul 2019 - Jul 2021",
         functionalScope: "Full-stack Engineer",
-        summary: "Built invoice and partial-payment handling, internal sales orders, and multi-assignee IT issue workflows. Also contributed to delivery, reporting, and permission-aware interfaces.",
+        summary: "Built invoice and partial-payment handling, internal sales orders, and multi-assignee IT issue workflows, then wrote the Python Odoo modules that moved the system onto Odoo, which staff used in production. Also contributed to delivery, reporting, and permission-aware interfaces.",
         slug: "es3-kula",
       },
     ],
@@ -175,7 +175,7 @@ export const experiences: Experience[] = [
     relationship: "Freelance",
     functionalScope: "Software Engineer",
     summary:
-      "Concurrent freelance work alongside Java Multi Mandiri employment. Extended the Flutter client and its Laravel API across authentication, assessment verification (coklit), correspondence, and receivables. I kept the device-token migration backward compatible with older clients.",
+      "Concurrent freelance work alongside Java Multi Mandiri employment. Built much of the Flutter client that replaced a React Native app and extended its Laravel API across authentication, assessment verification (coklit), correspondence, and receivables, keeping the device-token migration backward compatible with older clients.",
   },
 ];
 

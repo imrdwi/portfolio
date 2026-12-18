@@ -26,13 +26,15 @@ I worked directly with the university from May 2022 to January 2024, alongside m
 - Career Companion account provisioning into CoursePlayer and the authenticated content handoff.
 - Voucher-based enrollment and permission extensions across business modules.
 - Registration-source and career-interest profile fields.
+- The sitemap and URL structure for the server-rendered pages.
+- The short camp, intensive program and Career Camp program types.
 
 </Owned>
 
 <Contributed>
 
 - Frontend work across the Vue V0 and Laravel-rendered V1 applications.
-- GoCampus program pages and the personalized career-assessment entry flow.
+- The GoCampus CMS: content and student administration, program pages and permissions.
 - Responsive Blade, Sass, Tailwind CSS, and jQuery work.
 - GitLab CI and release support.
 
@@ -87,9 +89,9 @@ CoursePlayer was a separate Laravel application with its own users and access to
 
 <Action>
 
-I implemented both sides of the account-provisioning contract: Career Companion sent profile data through signed registration requests, and CoursePlayer accepted the fields and returned its local user representation and token. New registrations triggered provisioning without making a CoursePlayer failure block the local account, while a console command could process existing users and report failures per account. The HTTP client retried timeouts up to three times.
+I implemented both sides of the account-provisioning contract: Career Companion sent profile data in registration requests carrying a shared secret, and I adjusted CoursePlayer's register endpoint to accept the new fields and return its local user and token. New registrations triggered provisioning without making a CoursePlayer failure block the local account, while a console command could process existing users and report failures per account. The HTTP client retried timeouts up to three times.
 
-Before handing off content, Career Companion checked ownership of the direct course or its bundle, requested a CoursePlayer access token, cached it per user for 60 minutes, and redirected to the original CoursePlayer content URL.
+Before handing off content, Career Companion checked ownership of the direct course or its bundle, requested a CoursePlayer access token, cached it per user for 60 minutes, and redirected to the original CoursePlayer content URL. In October 2023 I added the institution's private SSO library to Career Companion, CoursePlayer and GoCampus, and replaced the token handoff with the library's redirect after the same ownership check.
 
 </Action>
 
@@ -105,9 +107,15 @@ New and existing Career Companion users had explicit provisioning paths into Cou
 
 <Contributions>
 
-<Contribution label="Sign-in across two generations">
+<Contribution label="Server-rendered pages and SEO">
 
-Integrated the institution's private SSO package at the application boundary, so the existing Google sign-in led into the Career Companion and Career Development Center context through the move from Vue (V0) to server-rendered Laravel pages (V1). The SEO team confirmed indexing against the sitemap after the move.
+Moved the public experience from the Vue application (V0) to Laravel-rendered pages (V1) so search engines could index it. I built the sitemap, which an event listener regenerates when content changes and which lists only valid items. I also set the URL structure for courses, bundles, blog posts and subcategories, and added category meta fields, image alt text and Google Tag Manager. The SEO team confirmed indexing against the sitemap after the move.
+
+</Contribution>
+
+<Contribution label="Career programs">
+
+Built the short camp, intensive program and Career Camp program types between August and October 2023: the admin pages to create and edit them, the public program pages, the registration form and flow, and the permissions for each. When intensive programs were folded into Career Camps, I wrote the migrations that renamed the subcategory and moved the permissions, and kept courses created before the new types editable.
 
 </Contribution>
 
@@ -117,9 +125,9 @@ Vouchers with active, expiry, and usage state, bulk code creation, and permissio
 
 </Contribution>
 
-<Contribution label="GoCampus career programs">
+<Contribution label="GoCampus CMS">
 
-Contributed to the GoCampus program experience combining Career Classes, Career Talks, Career Interest, a Career Development Plan, and Job Access. The Career Interest path resolved a per-student assessment URL, including links assigned through spreadsheet imports, and showed a clear unavailable state when no link had been assigned.
+Built the GoCampus CMS: content management and student administration, the program and login pages to the design, permissions, showing and hiding programs and content, color customization, lesson media, and configurable app name and mail settings. Other engineers built the Career Interest assessment links and the student spreadsheet imports.
 
 </Contribution>
 

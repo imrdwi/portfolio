@@ -21,8 +21,7 @@ Pepy was used inside SoftwareSeni and by Agentpoint, a long-standing SoftwareSen
 
 <Owned>
 
-- Reindexing tables into Elasticsearch, including the users reindex that fixed a production status mismatch.
-- Alias-based reindexing, so search can be rebuilt without an outage.
+- Reindex migrations and seeders for Elasticsearch, built on the existing alias setup, including the users reindex that fixed a production status mismatch.
 - The Trello integration: connection, board and list settings, card sync, disconnect, and recovery from tokens revoked on Trello's side.
 - Copy Timesheet and the team-plan account rules: active and inactive users, the member cap, and first-login state.
 
@@ -83,7 +82,7 @@ A derived copy needs a rebuild path, because it will eventually be wrong. Rebuil
 
 <Action>
 
-I wrote migrations and seeders that reindex tables into Elasticsearch, either one model at a time or across the board, so a rebuild is one repeatable command. The build script checks whether an index alias exists for a given model and creates it if not. With the alias in place, a rebuild indexes into a new index and repoints the alias to it, so the live index is never truncated.
+I wrote migrations and seeders that reindex tables into Elasticsearch, either one model at a time or across the board, so a rebuild is one repeatable command. Pepy already read each index through an alias, set up before I joined, so a rebuild indexes into a new index and repoints the alias to it, so the live index is never truncated.
 
 </Action>
 

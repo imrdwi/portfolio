@@ -55,7 +55,7 @@ export const projects: Project[] = [
     ogTitle: "Payment concurrency",
     ogEvidence: "21 concurrent requests → 1 sale in a manual replay test",
     seoDescription:
-      "How I used MySQL locks, transactions, and idempotent claims to protect fundraising payment paths under concurrency.",
+      "How I used MySQL named locks and idempotent claims to protect fundraising payment paths under concurrency.",
     intervention:
       "Protected donation and raffle payments against concurrent requests, fixed a bulk import that failed on its first attempt, and delivered giving features across four template generations.",
     evidence:
@@ -64,6 +64,7 @@ export const projects: Project[] = [
       "Stopped concurrent donations from overrunning a sponsor's matched-giving cap across seven donation paths",
       "Cut raffle sale records from 21 to 1 in a manual test with 21 concurrent requests",
       "Traced a PURL (personal campaign link) import that failed on its first attempt to CSV parsing of quoted and empty fields",
+      "Built a progress share image whose URL changes with its content, so link previews update without a refresh job",
       "Rolled Intelligent Giving across four template generations behind a per-platform switch",
       "Traced donations stuck on the wrong campaign to a timestamp the Salesforce sync never saw change",
     ],
@@ -72,7 +73,7 @@ export const projects: Project[] = [
     stack: ["PHP", "MySQL", "Stripe", "PayPal", "Salesforce", "AWS S3", "CodeIgniter", "jQuery", "Bootstrap"],
     status: "Production",
     featured: true,
-    contentDate: "2026-12-12T00:00:00+07:00",
+    contentDate: "2026-12-15T00:00:00+07:00",
   },
   {
     slug: "ootb-warehouse-sale",
@@ -201,8 +202,8 @@ export const projects: Project[] = [
     glance: [
       "Reconciled 7 competing CRM providers into one canonical model serving 8 downstream products",
       "Contained provider errors with throttling, backoff, and queued adapter processing",
-      "Traced and fixed a silent webhook failure that had been dropping client data undetected",
-      "Fixed a concurrency bug corrupting listing images under simultaneous job processing",
+      "Traced a silent webhook failure that had been dropping client data to empty webhook signatures, then added the health check that catches it",
+      "Scoped the Reapit webhook lock to each entity, so one listing's updates never overlap and no longer wait behind the whole account",
       "Moved file transfer off app servers to direct Cloudflare R2 uploads after large syncs left listings with dropped images",
       "Led solution-design planning for Realty+ and the Attachment Service, reviewed by other engineers before implementation",
     ],
@@ -265,7 +266,7 @@ export const projects: Project[] = [
     seoDescription:
       "How I connected verified Midtrans payments to enrollment, invoicing, SSO, and cross-application CoursePlayer provisioning at Prasmul ELI.",
     intervention:
-      "Integrated the application with institutional SSO and built Midtrans, enrollment, CoursePlayer access, and program workflows across Vue V0 and Laravel-rendered V1.",
+      "Moved the public site from Vue to Laravel-rendered pages, built Midtrans payments, enrollment, CoursePlayer provisioning and the career program types, and added institutional SSO across the three applications.",
     evidence:
       "Course access followed confirmed Midtrans state, not the browser's return to a success page, checked by walking each transaction state through the sandbox.",
     glance: [
@@ -282,7 +283,7 @@ export const projects: Project[] = [
     status: "Production",
     brief:
       "A direct freelance engagement with Prasetiya Mulya University, concurrent with my SoftwareSeni role, covering executive-course enrollment and payments. Most of my backend work sat on the path from purchase to access: Midtrans checkout with callback signature and status-API checks before any enrollment, invoice PDFs and confirmation email after a verified payment, and account provisioning into CoursePlayer, a separate Laravel application, so learners could open paid content without signing in again. I also built voucher enrollment on the normal order and enrollment records, investigated issues over SSH on the application's Google Cloud server, and integrated the university's private SSO package while the public pages moved from Vue to server-rendered Laravel for search indexing. I walked each payment state through the Midtrans sandbox one at a time.",
-    contentDate: "2026-12-12T00:00:00+07:00",
+    contentDate: "2026-12-15T00:00:00+07:00",
   },
   {
     slug: "pepy",
@@ -304,10 +305,10 @@ export const projects: Project[] = [
     evidence:
       "Alias-based reindexing made a rebuild a repeatable command that did not take search offline.",
     glance: [
-      "Made Elasticsearch rebuildable without ever emptying the live index, by repointing an alias to a freshly built one",
+      "Wrote the reindex migrations and seeders that rebuild Elasticsearch into a new index behind the existing alias, without emptying the live one",
       "Traced active staff showing as Registered in production to the Elasticsearch user index, and fixed it with a repeatable users reindex",
       "Extended the per-model field lists and converters that declare the MySQL-to-Elasticsearch mapping next to each model",
-      "Built the Trello integration, including recovery when a user revokes access from Trello's side; worked on GitLab settings and Google sign-up fixes",
+      "Built the Trello integration, including recovery when a user revokes access from Trello's side, and GitLab's authorization-code exchange and project and board settings; fixed Google sign-up",
       "Built sub-projects from the migration to the search endpoints, then handed the branch over to finish",
       "A tech lead reviewed every merge request before it reached staging",
     ],
@@ -316,7 +317,7 @@ export const projects: Project[] = [
     stack: ["Node.js", "Express", "MySQL", "Elasticsearch", "React", "Trello API", "GitLab API", "Sentry"],
     status: "Production",
     brief:
-      "SoftwareSeni's own multi-tenant time-tracking product, used internally and by the client Agentpoint. It was my first Node.js project, joining an existing codebase. Pepy keeps transactional data in MySQL and a search copy in Elasticsearch, and much of my six months touched that copy. Each model declares its searchable fields and a pair of converters next to it, so a schema change has an explicit checklist in review; I extended that pattern rather than designed it. When production showed active staff as Registered, I had DevOps check the database and the Elasticsearch user index, and fixed it with a seeder that reindexes users. A rebuild indexes into a new index and repoints an alias, so search stays up during a reindex. I also built the Trello integration, including recovery when a user revokes access from Trello's side, worked on GitLab's project and board settings, and fixed Google sign-up for team plans.",
+      "SoftwareSeni's own multi-tenant time-tracking product, used internally and by the client Agentpoint. It was my first Node.js project, joining an existing codebase. Pepy keeps transactional data in MySQL and a search copy in Elasticsearch, and much of my six months touched that copy. Each model declares its searchable fields and a pair of converters next to it, so a schema change has an explicit checklist in review; I extended that pattern rather than designed it. When production showed active staff as Registered, I had DevOps check the database and the Elasticsearch user index, and fixed it with a seeder that reindexes users. A rebuild indexes into a new index and repoints an alias, so search stays up during a reindex. I also built the Trello integration, including recovery when a user revokes access from Trello's side, built GitLab's authorization-code exchange and project and board settings, and fixed Google sign-up for team plans.",
     contentDate: "2026-12-15T00:00:00+07:00",
   },
   {
