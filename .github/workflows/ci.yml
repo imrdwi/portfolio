@@ -1,6 +1,6 @@
-# CI for the portfolio: lint, typecheck, the production build, and the Playwright smoke suite against `next start`.
-# Runs on pull requests and pushes to main. Locally the same checks are `npm run lint`, `npx tsc --noEmit`,
-# `npm run build` and `PLAYWRIGHT_PRODUCTION=1 npm run test:smoke`.
+# Lint, typecheck, unit tests, the production build and the Playwright smoke suite against it, on every pull request
+# and push to main. One job, so a run is billed as one. Vercel builds and deploys the site on its own; this is the check
+# that the site and its tests still agree before a merge.
 name: CI
 
 on:
@@ -8,59 +8,61 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: read
-
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v7
-
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-
-      - run: npm ci
-
-      - run: npm run lint
-
-      # next build writes the route types that tsc needs (LayoutProps, PageProps), so typecheck after it.
-      - name: Restore the Next build cache
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      # Turbopack's build cache (.next/cache): a build that starts warm only redoes what changed. Saved per commit, and
+      # restored from the newest one with the same lockfile (a dependency change starts cold).
+      - name: Next build cache
         uses: actions/cache@v6
         with:
           path: .next/cache
-          key: next-${{ hashFiles('package-lock.json') }}-${{ hashFiles('app/**', 'components/**', 'content/**', 'data/**', 'lib/**') }}
-          restore-keys: next-${{ hashFiles('package-lock.json') }}-
-
-      - run: npm run build
-
-      - run: npx tsc --noEmit
-
-      # Keyed by the lockfile, which pins the Playwright version and so the browser build it needs.
-      - name: Restore the Playwright browsers
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Build
+        run: npm run build
+      # The browser is cached per Playwright version; its system libraries come from apt on every run.
+      - name: Playwright browser cache
         id: playwright-cache
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
-      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Playwright browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
-
-      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+      - name: Playwright system libraries
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-
-      - run: npm run test:smoke
+      # The smoke suite on next start, against the build above.
+      - name: Smoke tests
+        run: npm run test:e2e
         env:
           PLAYWRIGHT_PRODUCTION: "1"
-
       - name: Upload the Playwright traces on failure
         if: failure()
         uses: actions/upload-artifact@v7

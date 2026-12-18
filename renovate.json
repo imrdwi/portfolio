@@ -1,0 +1,50 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    "group:allNonMajor"
+  ],
+  "timezone": "Asia/Jakarta",
+  "schedule": [
+    "before 9am on monday"
+  ],
+  "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 5,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "before 9am on the first day of the month"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "typescript-eslint (in eslint-config-next) supports TypeScript below 6.1 only",
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<6.1",
+      "matchFileNames": [
+        "package.json"
+      ]
+    },
+    {
+      "description": "eslint-config-next's bundled plugins don't list ESLint 10 yet",
+      "matchPackageNames": [
+        "eslint"
+      ],
+      "allowedVersions": "<10"
+    },
+    {
+      "description": "A new Node major (images, engines, @types/node) is a deliberate upgrade, done by hand",
+      "matchPackageNames": [
+        "node",
+        "@types/node"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    }
+  ]
+}

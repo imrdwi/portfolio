@@ -4,7 +4,8 @@ const production = process.env.PLAYWRIGHT_PRODUCTION === "1";
 const port = production ? 3101 : 3100;
 
 export default defineConfig({
-  testDir: "./tests",
+  testDir: "./test",
+  testMatch: "**/*.e2e.test.ts",
   fullyParallel: true,
   // Cold parallel requests occasionally race Next's dev compilation manifests.
   // Production routes are prebuilt and can be checked in parallel.
