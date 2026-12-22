@@ -29,7 +29,7 @@ The codebase is CodeIgniter 3 with no automated test suite. A QA engineer has st
 
 - The concurrency fixes in the matched-giving and raffle payment paths.
 - PURL (personal campaign link) import behavior, plus its expiry and usage modes.
-- The Intelligent Giving rollout across four template generations, behind a per-platform switch.
+- The Intelligent Giving rollout (suggested donation amounts) across four template generations, behind a per-platform switch.
 - A long run of payments, ticketing, and sync defect work.
 - Peer review of the pod's pull requests, assigned as scheduled work alongside the ticket queue.
 
@@ -64,7 +64,9 @@ Matched giving lets a sponsor match donations up to a cap, and strict handling i
 
 <Action>
 
-I moved the calculation into the model used by donation pages, then added a per-pool MySQL named lock around the calculation and matched-donation insert. I applied the lock across seven donation paths and wrapped each use in `try`/`finally` so it releases when processing succeeds or throws.
+I pointed donation pages at the same calculation helper the other paths use, `calculate_matched_amount()`, then added a per-pool MySQL named lock around the calculation and matched-donation insert. I applied the lock across seven donation paths and wrapped each use in `try`/`finally` so it releases when processing succeeds or throws.
+
+I used a named lock because the remaining pool is a `SUM` over the donations table, so there is no single row to lock with `SELECT ... FOR UPDATE`, and the payment paths do not run inside a transaction. Keying it on the pool's id means only donations to the same pool wait for each other.
 
 </Action>
 
@@ -231,6 +233,36 @@ The downloaded template imports on the first attempt, and running an import agai
 
 </Story>
 
+<Story capability="Caching and invalidation" title="A share image that stays current without a refresh job">
+
+<Problem>
+
+The Progress Share Image draws a picture of a fundraiser's progress on the server: their headline, name and photo, the charity logo, and the amount raised against the goal, in the platform's colors. It becomes the fundraising page's `og:image`, and a link shared to Facebook, X, LinkedIn or WhatsApp should preview with the current total, so the image has to change whenever the total does. The spike planned a stored image URL per page, a dirty flag set on every donation, photo, name and goal change, and a cron to redraw the flagged pages.
+
+</Problem>
+
+<Action>
+
+I was assigned the epic and built the renderer with PHP's GD extension, the image route, the `og:image` wiring and the caching. In place of the dirty flag, the file name carries a hash of everything drawn on the card: the data, the layout and a renderer version. Any change gives a new file name and a new URL, so there is no flag for a code path to forget to set, and Facebook fetches the image again because the URL changed.
+
+The upload to S3 runs after the response is sent, and the route closes the PHP session first so a page's three images render in parallel. I also built the Instagram feed and Story formats. The feed format moved from 1080 × 1080 to 1080 × 1350 after testing on real phones showed Instagram's crop on iOS cutting off the raised amount and the Donate button.
+
+</Action>
+
+<Result>
+
+After moving the upload out of the request, the server spends under a second per image, and most of the remaining wait is downloading a 0.4 to 1.4 MB PNG.
+
+I later rebuilt the renderer from scratch, without client code, at [github.com/imrdwi/share-card-renderer](https://github.com/imrdwi/share-card-renderer). The production branch has no automated tests; the rebuild checks its output with golden-image tests.
+
+</Result>
+
+<Tradeoff>
+Each change costs one render per format. An old post also shows the current image: once a newer image exists, its old URL no longer matches a file and the route serves the current one. Product agreed to that on the epic, and it is why the default share text should not include the amount, since the text would go stale while the picture stays current.
+</Tradeoff>
+
+</Story>
+
 <Story capability="Safe rollout" title="One feature, four template generations">
 
 <Problem>
@@ -286,13 +318,19 @@ Updating the fundraiser's team now also updates the change signal consumed by th
 
 <Contribution label="Initiative delivery">
 
-Worked 6 of the 8 tickets in the Third Party Event Management initiative, covering registration capacity limits, open and closed registration flows, final-submission entry limits, and QR codes for ticket check-in and check-out. Worked 5 of the 6 tickets in Designated Giving, covering the designation hierarchy, donor-side designation selection, donation-form configuration, and the backend for multi-split support; the remaining ticket was design work.
+Worked 6 of the 8 tickets in the Third Party Event Management initiative, covering registration capacity limits, open and closed registration flows, final-submission entry limits, and QR codes for ticket check-in and check-out.
+
+</Contribution>
+
+<Contribution label="Designated Giving">
+
+Planned Designated Giving in its three spikes and built most of the first version: 16 of its 20 tickets, covering designation management, form configuration, the donor dropdown, the backend, the admin donation record, and support on the legacy templates. I set up the schema before the first version shipped so it would already fit split giving: designations sit in a join table, and each row stores the designation's share of the gift. A stored dollar amount would go stale after a refund, a recurring installment or an admin edit, so totals come from the donation's current amount and each row only says what share it gets. In the second version I built the designation hierarchy, per-designation totals and the admin side, while another engineer built the donor split UI.
 
 </Contribution>
 
 <Contribution label="Payments and Stripe">
 
-Split payments stuck on a processing screen, incorrect tax on tickets bought from a dashboard, wallet buttons rendering regardless of platform settings, a donation form returning a 500 on stale payment-intent references, and mobile shop card payments that failed every time on sites using reCAPTCHA, because the mobile checkout submitted without generating a reCAPTCHA token; it now runs the same check as the desktop page.
+Split payments stuck on a processing screen, incorrect tax on tickets bought from a dashboard, wallet buttons rendering regardless of platform settings, and a donation form returning a 500 on stale payment-intent references. Mobile shop card payments also failed every time on sites using reCAPTCHA, because the mobile checkout submitted without generating a reCAPTCHA token; it now runs the same check as the desktop page.
 
 </Contribution>
 
@@ -340,7 +378,7 @@ I have added a lock only where I could show the existing code taking money it sh
 
 ## Two changes I got wrong
 
-**A PHP 8 function on PHP 7.4 sites.** While building guest personalization tags for ticket QR codes, I added a change to `funraisin_helper` that relied on a function only available from PHP 8. Some client sites still run PHP 7.4, and the helper broke on them. The change was taken back out; I re-applied it on a fresh branch from develop in a form that runs on both versions, and checked it on PHP 7.4 and PHP 8.3 before opening the pull request. Checking a change against the oldest PHP version a client still runs is now part of preparing a pull request.
+**A PHP 8 function on older PHP sites.** While building guest personalization tags for ticket QR codes, I added a change to `funraisin_helper` that relied on a function only available from PHP 8. Some client sites run an older PHP version, and the helper broke on them. The change was taken back out; I re-applied it on a fresh branch from develop in a form that runs on both, and checked it on the oldest and newest PHP versions the sites run before opening the pull request. Checking a change against the oldest PHP version a client still runs is now part of preparing a pull request.
 
 **A merge conflict I did not reread.** Another developer resolved a merge conflict on my branch, and I did not read the resolution closely. A bracket was left wrong, and test sites broke once they pulled the latest develop. It was caught before release. Since then I read every resolved conflict, mine or someone else's, before the branch moves on.
 

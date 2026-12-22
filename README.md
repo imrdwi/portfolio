@@ -45,9 +45,14 @@ Use `http://localhost:3000` for browser testing. Next.js development assets may 
 
 ```bash
 npm run lint
+npm run typecheck
+npm test               # Vitest unit tests (*.test.ts next to the source)
 npm run build
-npm run test:smoke
+npm run test:e2e       # Playwright smoke suite (test/*.e2e.test.ts) on next dev
+PLAYWRIGHT_PRODUCTION=1 npm run test:e2e   # the same suite on next start, after a build
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every pull request and push to main, with the smoke suite on the production build.
 
 Install the Playwright browser once with `npx playwright install chromium`. The smoke suite checks every public route for its title, description, canonical URL, console errors, and 320px horizontal overflow. Browser verification also covers 375px and 1440px widths; dark, light, and system themes; keyboard navigation; and axe checks.
 

@@ -123,10 +123,11 @@ export const allTechnologies: string[] = Array.from(
 
 /**
  * What the Playwright smoke suite checks, shown on /stack. Each line must match
- * a test in tests/smoke.spec.ts; edit both together.
+ * a test in test/smoke.e2e.test.ts; edit both together. The source link points
+ * at the public copy (imrdwi/portfolio), so keep that copy in sync.
  */
 export const siteChecks = {
-  source: "https://github.com/imrdwi/portfolio/blob/main/tests/smoke.spec.ts",
+  source: "https://github.com/imrdwi/portfolio/blob/main/test/smoke.e2e.test.ts",
   items: [
     "Every page renders its title, description, and canonical URL without a console error",
     "Every social preview image is a real 1200 by 630 PNG, checked from the file header",
