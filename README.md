@@ -1,12 +1,10 @@
 # rizki.me
 
-Evidence-first portfolio for Rizki Kurniawan, a Senior Backend Engineer with 7+ years of experience building payment workflows, third-party integrations, data synchronization, search, and operational software. The site is backend-first and makes full-stack capability visible where a feature crosses the API boundary.
-
-The portfolio is designed as an integration control plane: structured records, explicit ownership, system inputs and outputs, and observable production results replace generic project cards and unsupported impact claims.
+Source for rizki.me, the portfolio of Rizki Kurniawan, a Senior Software Engineer. It covers 7+ years of work on APIs, payment workflows, integrations, and data synchronization, with case studies in MDX and a resume that reads the same data as the site.
 
 ## Product structure
 
-- `/` - Hiring thesis, current employment context, production evidence, selected work, resume, and direct contact actions.
+- `/` - Introduction, selected work, resume, and contact links.
 - `/work` - Complete archive of client assignments, an internal product, direct freelance work, and employment projects.
 - `/work/[slug]` - Case studies with relationship, functional role, ownership boundary, system topology, technical decisions, and production results.
 - `/experience` - Canonical employer chronology with nested SoftwareSeni assignments and concurrent freelance work.
@@ -56,7 +54,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every pull requ
 
 Install the Playwright browser once with `npx playwright install chromium`. The smoke suite checks every public route for its title, description, canonical URL, console errors, and 320px horizontal overflow. Browser verification also covers 375px and 1440px widths; dark, light, and system themes; keyboard navigation; and axe checks.
 
-Keep employment relationships and claims aligned across `data/experience.ts`, `data/projects.ts`, case-study MDX, and the resume. Roles are stated as the work actually performed; staffing contract titles are not published.
+Keep employment relationships and claims aligned across `data/experience.ts`, `data/projects.ts`, case-study MDX, and the resume.
 
 ## Resume PDF
 
